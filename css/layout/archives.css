@@ -8,6 +8,13 @@
 }
 .archive-year {
   margin-bottom: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 1.5rem;
+  align-items: start;
+}
+.archive-year-title {
+  grid-column: 1/-1;
 }
 .archive-year-title {
   padding: 0.5rem 0;

@@ -20,6 +20,10 @@ div[data-waline] p {
 .wl-header input {
   font-size: 0.85em !important;
 }
+.wl-header label:after {
+  content: "：";
+  color: var(--font-color-light-1);
+}
 .wl-card .wl-head .wl-nick {
   color: $font-color-light-1;
 }

@@ -21,7 +21,7 @@ body[data-mode='light'] {
   --font-color: #373737;
   --font-color-invert: #fff;
   --font-color-navbar: #4b4b4b;
-  --font-color-navbar-custom: #4b4b4b;
+  --font-color-navbar-custom: #ffffff;
   --font-color-light-1: #737373;
   --font-color-light-2: #9b9b9b;
   --font-color-light-3: #cdcdcd;
@@ -54,7 +54,7 @@ body[data-mode='dark'] {
   --font-color: #bebec6;
   --font-color-invert: #fcfcfc;
   --font-color-navbar: #bebec6;
-  --font-color-navbar-custom: #bebec6;
+  --font-color-navbar-custom: #ffffff;
   --font-color-light-1: #9595a2;
   --font-color-light-2: #808090;
   --font-color-light-3: #5b5b67;
@@ -1298,6 +1298,13 @@ body[data-mode="dark"] .home-article-info .icon {
 }
 .archive-year {
   margin-bottom: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 1.5rem;
+  align-items: start;
+}
+.archive-year-title {
+  grid-column: 1/-1;
 }
 .archive-year-title {
   padding: 0.5rem 0;
@@ -1469,6 +1476,9 @@ body[data-mode="dark"] .home-article-info .icon {
   transition: all 0.4s ease;
 }
 @media (max-width: 900px) {
+  .archive-year {
+    grid-template-columns: 1fr;
+  }
   .archive-year-title {
     margin-bottom: 1.2rem;
   }
@@ -2596,9 +2606,11 @@ header {
   top: 2rem;
   margin: 0.3rem 0 0;
   border-radius: 12px;
-  border: 1px solid var(--theme-color);
-  box-shadow: var(--meow-box-shadow);
-  background-color: var(--background-color);
+  border: 1px solid rgba(255,255,255,0.26);
+  background: linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.07) 45%, rgba(255,255,255,0.025)), linear-gradient(125deg, rgba(255,255,255,0.12), rgba(255,255,255,0) 36%);
+  backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
+  -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.72), inset 0 -1px 0 rgba(255,255,255,0.18), 0 18px 45px rgba(18,28,45,0.16), 0 2px 10px rgba(255,255,255,0.18);
   padding: 0.3rem 0.3rem;
   display: flex;
   flex-direction: column;
@@ -2623,6 +2635,12 @@ header {
 .sub-menu-item a {
   padding: 0.2rem 1.1rem;
   justify-content: center;
+  color: var(--font-color);
+}
+body[data-mode='dark'] .sub-menu-item {
+  border-color: rgba(255,255,255,0.1);
+  background: linear-gradient(145deg, rgba(255,255,255,0.055), rgba(255,255,255,0.025) 45%, rgba(255,255,255,0.012)), linear-gradient(125deg, rgba(255,255,255,0.06), rgba(255,255,255,0) 38%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), inset 0 -1px 0 rgba(255,255,255,0.08), 0 18px 45px rgba(0,0,0,0.34);
 }
 #nav-function {
   margin: 0 1rem;
@@ -3339,20 +3357,26 @@ body[data-mode="dark"] .social .icon {
 .sidebar-archives {
   margin: 0.5rem 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem 0.2rem;
 }
 .sidebar-archives li {
   list-style: none;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   line-height: 1.9rem;
+  overflow: hidden;
 }
 .sidebar-archives .archive-list-link {
   color: rgba(255,255,255,0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: calc(100% - 2rem);
+  max-width: 100%;
+  font-size: 0.9rem;
+  text-align: center;
 }
 .sidebar-archives .archive-list-link:hover {
   color: #fff;
@@ -4759,6 +4783,10 @@ div[data-waline] p {
 .wl-header label,
 .wl-header input {
   font-size: 0.85em !important;
+}
+.wl-header label:after {
+  content: "：";
+  color: var(--font-color-light-1);
 }
 .wl-card .wl-head .wl-nick {
   color: #737373;

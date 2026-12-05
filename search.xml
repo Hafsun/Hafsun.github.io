@@ -1,6 +1,377 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
+    <title>20岁生日</title>
+    <url>/2026/08/21/20%E5%B2%81%E7%94%9F%E6%97%A5/</url>
+    <content><![CDATA[<p>今天是一个很低调的生日，回想一下之前：<br>
+19岁是和hyh等人吃的烤鱼；18岁是和妹妹一起吃的烧烤（低调但美好）；17岁是在学校低调过的（我很晚才告诉杰，他第二天请了我一根冰棒）；16岁是在阿奶家吃饭；再往前就记不得了</p>
+<p>今年很不一样阿，我收到了第一个女生送的生日礼物（而且还是小美的哈哈）。</p>
+<p>早上醒来还没清醒就看到老妈的红包了，然后上午小美的祝福，然后是琪峰、天成、表、阿奶、老爸、阿伯。</p>
+<p>现在是已经十一点了，我还没下班呢，今天下午做这个项目做的我脑袋阻塞了，感觉自己好无能，吃了个晚饭，回来好好整理了下自己的代码，发现其实还好，悟道了一个东西，就是从全局的视角来以最最简单的方式实现mvp，并学会如何控制目录结构。这种掌控感才不会让我控不住AI。很有收获</p>
+<p>还有一件我认为很有意义的事情，明天为了去天津和lmk打球，我不要那130块钱房费了，我心里知道，我如果为了省钱不去天津或者看后面渺茫的机会，我会在未来某一天后悔。但我如果选择放弃130，我未来一定不会后悔的！</p>
+<p>下班！</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>Eino初学</title>
+    <url>/2026/07/04/Eino%E5%88%9D%E5%AD%A6/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>此时是已经初步学习了go中的各个主流框架（其实也就gozero、grpc），主要是为了更加深入的了解Sim,我还需学习为go量身打造的agent框架----Eino，可以粗糙的理解为把langchain工程落地的go版本</p>
+<p>此博客搭配笔记<a href="https://mirage-thought-d06.notion.site/Eino-21d747825dae807ca9b3ff601c655f4a%E9%A3%9F%E7%94%A8%E6%9B%B4%E4%BD%B3">https://mirage-thought-d06.notion.site/Eino-21d747825dae807ca9b3ff601c655f4a食用更佳</a></p>
+<p>这里放一幅图，现在我还看的不是很通透，也许后面回顾时再来看就通透了。</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260704172457036.png"  alt="image-20260704172456731"></p>
+<h1>React Agent</h1>
+<p>React（Reasoning+Acting）并不是一个框架，而是一种agent设计思想，也就上让agent不断思考并调用工具再思考，直到完成最终目标的过程。</p>
+<p>//<em><strong>接下来介绍构建agent的各个组件</strong></em></p>
+<h1>ChatModel</h1>
+<p>也就是基础的大模型api，能够返回回复、调整参数、多模态交互</p>
+<p>关于ChatModel的使用，和我当时python调用讯飞差不多：</p>
+<p>准备好.env</p>
+<p>引入库，然后实例化模型，传参传入config，设置好返回模式</p>
+<p>同时定义好message结构体，也就是用户输入，定义还系统提示此，然后把该结构体当作input参数传入generate函数，得到返回，如果是流式返回，还得for chunk啥的</p>
+<h1>ChatTemplate</h1>
+<p>也就是先写一个消息模板，然后后面就只需要传入参数，例如{role}、{task}，就能够嵌入模板形成一份完整的提示词</p>
+<p>//<em><strong>然后是RAG的一些介绍，由于之前学过，这里不做赘述</strong></em>，接下来讲编排相关内容</p>
+<h1>Chain</h1>
+<p>编排分为链式编排和图式编排，链式是图式的一种</p>
+<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="comment">//注册链条</span></span><br><span class="line">chain := compose.NewChain[<span class="type">string</span>, *schema.Message]()<span class="comment">//这里泛型用[]</span></span><br><span class="line"><span class="comment">//连接起各个节点</span></span><br><span class="line">chain.AppendLambda(lambda).AppendChatModel(model)</span><br><span class="line">r, err := chain.Compile(ctx)</span><br><span class="line"><span class="keyword">if</span> err != <span class="literal">nil</span> &#123;</span><br><span class="line">    <span class="built_in">panic</span>(err)</span><br><span class="line">&#125;</span><br><span class="line">answer, err := r.Invoke(ctx, <span class="string">&quot;你好，请告诉我你的名字&quot;</span>)</span><br><span class="line"><span class="keyword">if</span> err != <span class="literal">nil</span> &#123;</span><br><span class="line">    <span class="built_in">panic</span>(err)</span><br><span class="line">&#125;</span><br><span class="line">fmt.Println(answer.Content)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>以上是一个极简链式编排，我还能往里面加工具调用节点，也就是需要我先写好工具函数，定义好工具描述，并注入大模型的可调用工具列表中，然后当我输入一段话时，大模型会思考它是否需要调用工具，要的话就会提取我输入中的参数作为工具函数的参数传入工具函数，然后返回结果再发送给大模型，给出回答。所以可以得到这个过程中大模型是思考了两下的。</p>
+<h1>Graph</h1>
+<p>图可以添加更多的东西，与链的初步区别就是加入了分支，我可以创建多个分支节点，然后用一个分支控制节点来决定流程要往哪个分支走，类似于多个if else。代码流程是需要在创建好节点后把节点加入图，然后再把节点加入分支，才算组成图完毕，我上面所说的这些是不加入大模型的情况，后面还能加入大模型、状态、回调，这些就是 graph编排的高级特性了。</p>
+<h3 id="state">state</h3>
+<p>主要用于记忆功能，让各节点共享state</p>
+<h3 id="callback">callback</h3>
+<p>让经过每个节点时可以做一次例如打印当前节点名称、输入输出的功能。实时监控的感觉</p>
+<h3 id="graph">graph</h3>
+<p>同样的，图也可以作为一个节点嵌入另一个图中</p>
+<h1>开发工具</h1>
+<p>vscode插件eino dev是一个可视化的agent工作流编排工具：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260712143615778.png"  alt="image-20260712143608639"></p>
+<p>编写好后可以生成相应的代码；而且也支持很多debug功能</p>
+<h1>CozeLoop</h1>
+<p>这是个字节推出的适配eino的低代码agent开发平台，具体得用用才知道能干啥，总之看起来功能也很多很详细。</p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>Eino</tag>
+        <tag>go</tag>
+        <tag>agent</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>claude code 拆解</title>
+    <url>/2026/09/16/claude-code-%E6%8B%86%E8%A7%A3/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p><a href="https://learn.shareai.run/zh/">Learn Claude Code</a></p>
+<p>这是claude code的学习网站，我在网上游荡的时候偶然发现的。其实学习claude code的底层架构是个不小的学习量，一般人都不太想学的，但我不太一样，因为有此面试被问到了学没学过claude code底层，我。。。</p>
+<h1>工具与执行</h1>
+<h4 id="Loop">Loop</h4>
+<p>一个最简单的agent一个循环就实现了：</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">agent_loop</span>(<span class="params">messages</span>):</span><br><span class="line">    <span class="keyword">while</span> <span class="literal">True</span>:</span><br><span class="line">        response = client.messages.create(</span><br><span class="line">            model=MODEL, system=SYSTEM, messages=messages,</span><br><span class="line">            tools=TOOLS, max_tokens=<span class="number">8000</span>,</span><br><span class="line">        )</span><br><span class="line">        messages.append(&#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;assistant&quot;</span>, <span class="string">&quot;content&quot;</span>: response.content&#125;)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> response.stop_reason != <span class="string">&quot;tool_use&quot;</span>:</span><br><span class="line">            <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">        results = []</span><br><span class="line">        <span class="keyword">for</span> block <span class="keyword">in</span> response.content:</span><br><span class="line">            <span class="keyword">if</span> block.<span class="built_in">type</span> == <span class="string">&quot;tool_use&quot;</span>:</span><br><span class="line">                output = run_bash(block.<span class="built_in">input</span>[<span class="string">&quot;command&quot;</span>])</span><br><span class="line">                results.append(&#123;</span><br><span class="line">                    <span class="string">&quot;type&quot;</span>: <span class="string">&quot;tool_result&quot;</span>,</span><br><span class="line">                    <span class="string">&quot;tool_use_id&quot;</span>: block.<span class="built_in">id</span>,</span><br><span class="line">                    <span class="string">&quot;content&quot;</span>: output,</span><br><span class="line">                &#125;)</span><br><span class="line">        messages.append(&#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;user&quot;</span>, <span class="string">&quot;content&quot;</span>: results&#125;)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>说白了就是从之前我们作为LLM与ide之间的传话者这个过程被自动化了。</p>
+<h4 id="Tool-Use">Tool Use</h4>
+<p>最基本的工具就是bash、文件读写，后面加工具只需：</p>
+<ol>
+<li><strong>定义工具</strong>：在 <code>TOOLS</code> 数组里加一条描述</li>
+<li><strong>注册处理函数</strong>：在 <code>TOOL_HANDLERS</code> 字典里加一个映射</li>
+</ol>
+<p>一般LLM一次会返回多个工具调用，cc一般把工具调用拆分为多个batch，然后按batch顺序并行或串行执行：[read A, read B, glob *.py, bash “rm x”, read C]<br>
+→ batch1(并发): [read A, read B, glob *.py]<br>
+→ batch2(串行): [bash “rm x”]<br>
+→ batch3(并发): [read C]</p>
+<p>当然运行时也会在这做个并发安全判断的</p>
+<h4 id="Permission">Permission</h4>
+<p>不肯能所有的工具想执行就执行，必须靠代码来约束权限。</p>
+<p>用一个列表维护哪些工具是allow/deny/ask</p>
+<h4 id="Hooks">Hooks</h4>
+<p>hook是被当作扩展加入agent编排的，初看和工具调用贼像，但其实很不同：</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th style="text-align:left">维度</th>
+<th style="text-align:left">Hook</th>
+<th style="text-align:left">工具调用 (Tool Call)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">触发者</td>
+<td style="text-align:left">框架/运行时自动触发</td>
+<td style="text-align:left">LLM 主动决策发起</td>
+</tr>
+<tr>
+<td style="text-align:left">决策来源</td>
+<td style="text-align:left">预定义的规则/事件</td>
+<td style="text-align:left">模型的推理</td>
+</tr>
+<tr>
+<td style="text-align:left">控制流</td>
+<td style="text-align:left">拦截、修改、观察</td>
+<td style="text-align:left">请求-执行-返回结果</td>
+</tr>
+<tr>
+<td style="text-align:left">是否进 LLM 上下文</td>
+<td style="text-align:left">通常不进</td>
+<td style="text-align:left">进（作为 tool result）</td>
+</tr>
+<tr>
+<td style="text-align:left">典型时机</td>
+<td style="text-align:left">事件前后（before/after）</td>
+<td style="text-align:left">任意需要外部能力时</td>
+</tr>
+</tbody>
+</table></div>
+<p>比如用户输入的敏感词校验、日志记录啥的，LLM对hook的工作是无感知的。并且hook是在agent编排的某个生命周期固定会触发执行的。</p>
+<h1>规划与协调</h1>
+<h4 id="TodoWrite">TodoWrite</h4>
+<p>随着上下文的增长，为防止Agent对主要任务的注意力被稀释，新增 todo_write工具，作用是让模型理清楚任务，自主维护步骤列表(覆盖式更新)。</p>
+<p>什么时候调用？<br>
+让模型隐式判断任务复杂度，复杂的话就调用，同时用一个reminder检测模型多久没调用todo_write了，要是超过三次，就自动注入一条提醒。</p>
+<h4 id="Subagent">Subagent</h4>
+<p>这和我收到一个大任务，然后派其他人去并行完成各个小任务的思想以及流程都一样的。</p>
+<p>subagent会新开一个上下文。在这个上下文中：</p>
+<h5 id="主-agent-要-描述好-的两层"><strong>主 agent 要&quot;描述好&quot;的两层</strong></h5>
+<p><strong>1. 任务本身</strong></p>
+<ul>
+<li>要做什么、做到什么程度</li>
+<li>期望的输出格式（结构化？diff？一段总结？）</li>
+<li>边界和约束（不要动什么、权限范围）</li>
+</ul>
+<p><strong>2. 任务相关上下文</strong></p>
+<ul>
+<li>相关文件路径、代码片段</li>
+<li>已知的背景、前置结论</li>
+<li>用户的原话或关键需求</li>
+<li>为什么做这件事（意图）</li>
+</ul>
+<p>最后只拿subagent的结果，subagent在主进程内或者子进程内运行都可。</p>
+<h4 id="Skills">Skills</h4>
+<p>要知道的首先是渐进式加载，只有真正要用时才加载skill的全部内容，不然只加载描述，这里新增一个load_skill工具来加载所有.skills下的skill描述。</p>
+<p>我们在实际开发时，遇到某些任务其实也可以让AI自己把整个流程总结为一个skill，下次就可以很快的调用skill完成任务。</p>
+<h4 id="System-Prompt">System Prompt</h4>
+<p>一个思想：<strong>prompt 是组装出来的，不是写死的</strong></p>
+<p>运行时根据真实状态按需拼接，并缓存结果避免重复组装</p>
+<p>具体要掌握的是这几个可迁移的设计思路：（可把下面复制让AI举例理解）</p>
+<ol>
+<li><strong>分段（section 化）</strong>：把 prompt 按职责拆开，独立维护、独立演进。这是后面所有&quot;按需加载&quot;的基础。</li>
+<li><strong>按真实状态决定加载什么</strong>：section 是否加载，取决于工具是否注册、文件是否存在这类<strong>客观状态</strong>，而不是在用户消息里搜关键词。这是保证行为可预测的关键。</li>
+<li><strong>缓存要有正确的 key</strong>：用 <code>json.dumps(sort_keys=True)</code> 而非 <code>hash()</code>，因为 Python 的 <code>hash()</code> 有进程随机化，且遇到 list/dict 会报错。这是一个很实际的工程细节。（这里就是每次要执行拼接提示词时，把当前 context （持有哪些工具、有无记忆文件等）序列化成一个 key，跟上次的 key 比一比；相同就直接返回缓存，不相同才重新拼接。）</li>
+</ol>
+<h4 id="Error-Recovery">Error Recovery</h4>
+<p>生产环境中 API 错误是常态。三种最常见的故障模式：<strong>输出被截断</strong>（模型话说一半 token 用完了）、<strong>上下文超限</strong>（压缩后还是太长）、<strong>临时故障</strong>（429 限流 / 529 过载）。一个不处理错误的 Agent 就像一个一碰就熄火的车。当然cc远不止这几个错误码</p>
+<p><strong>对于输出被截断：</strong></p>
+<p>直接把 <code>max_tokens</code> 从 8K 升级到 64K（8 倍空间），重试同一请求——此时不追加截断输出到 messages，保持原始请求不变。如果 64K 还是不够，才保存截断输出并注入续写提示让模型接着刚才的话继续说，最多 3 次。</p>
+<p><strong>对于上下文超限：</strong></p>
+<p>触发 reactive compact——比 auto compact 更激进。教学版只保留最后 5 条消息模拟压缩效果；真实实现会调用 LLM 生成 compact 摘要再重试。压缩后重试。但如果压缩过一次还是超限，只能退出——再压缩也不会变小</p>
+<p><strong>对于临时故障：</strong></p>
+<p>网络抖动、429 限流、529 过载——这些不是 bug，是分布式系统的常态。429 和 529 统一走指数退避 + 抖动：第一次等 0.5 秒，第二次等 1 秒，第三次等 2 秒，最多 10 次。加随机抖动让并发请求不在同一时刻重试。连续 3 次 529 过载 → 切换到备用模型。</p>
+<h1>记忆管理</h1>
+<h4 id="Context-Compact">Context Compact</h4>
+<p>采用多层压缩策略（按顺序的）：</p>
+<p>1、大结果落盘：统计最后一条 user 消息里所有 <code>tool_result</code> 的总大小，超过 200KB 就按大小排序，从最大的开始把完整内容写入磁盘（<code>.task_outputs/tool-results/</code>），上下文里只留 <code>&lt;persisted-output&gt;</code> 标记 + 前 2000 字符预览</p>
+<p>2、裁掉无关的旧对话：当消息数超过 50 条时，保留头部 3 条（初始上下文）和尾部 47 条（当前工作），把中间的部分裁掉，并在切口处插入一条占位消息</p>
+<p>3、旧工具结果占位：只保留最近 3 条 <code>tool_result</code> 的完整内容，更旧的如果内容超过 120 字符，就替换成一行占位符：<code>[Earlier tool result compacted. Re-run if needed.]</code></p>
+<p>4、LLM 全量摘要（得调API）：</p>
+<p>a.保存 transcript：完整对话写入 <code>.transcripts/</code>，JSONL 格式。</p>
+<p>b.LLM 生成摘要：把对话历史发给 LLM，要求保留当前目标、重要发现、已改文件、剩余工作、用户约束等关键信息。</p>
+<p>c.替换消息列表：所有旧消息被替换成一条摘要消息。</p>
+<p>​	(熔断器)：连续失败 3 次后停止重试，防止死循环浪费 API 调用。</p>
+<p>5、应急：reactive_compact：API 仍然返回 <code>prompt_too_long</code>（413），说明上下文增长速度超过了压缩触发速度。比 <code>compact_history</code> 更激进——同样先保存 transcript、生成摘要，但从尾部回退，只保留最近几条消息（默认回退到倒数第 5 条），同时避免留下孤立的 <code>tool_result</code>。</p>
+<h4 id="memory">memory</h4>
+<p><em>压缩会丢细节, 要有一层不丢的&quot; — 文件仓库 + 索引 + 按需加载，跨压缩、跨会话。</em></p>
+<p>什么应该作为长期记忆呢？</p>
+<p>四类记忆，各有用途：</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th style="text-align:left">类型</th>
+<th style="text-align:left">回答什么</th>
+<th style="text-align:left">示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">user</td>
+<td style="text-align:left">你是谁</td>
+<td style="text-align:left">“用 tab 不用空格”</td>
+</tr>
+<tr>
+<td style="text-align:left">feedback</td>
+<td style="text-align:left">怎么做事</td>
+<td style="text-align:left">“别 mock 数据库”</td>
+</tr>
+<tr>
+<td style="text-align:left">project</td>
+<td style="text-align:left">正在发生什么</td>
+<td style="text-align:left">“auth 重写是合规驱动”</td>
+</tr>
+<tr>
+<td style="text-align:left">reference</td>
+<td style="text-align:left">东西在哪找</td>
+<td style="text-align:left">“pipeline bug 在 Linear INGEST”</td>
+</tr>
+</tbody>
+</table></div>
+<p>每个记忆是一个 <code>.md</code> 文件，YAML frontmatter 记录元数据（像skill那样），每次加载仅加载memory.md到system prompts，这是一个记录了*.md的索引的文件，一行一个链接：<br>
+- <a href="user-preference-tabs.md">user-preference-tabs</a> — User prefers tabs for indentation</p>
+<p>写入新记忆时自动重建索引。</p>
+<p>要是索引太多了，就<strong>相关记忆按需注入</strong>，每次调LLM 做一次轻量 side-query，选出相关的文件名。</p>
+<p>然后记忆内容是用户<strong>显式说“记住”<strong>或</strong>表达稳定偏好</strong>时，提取器会保存到记忆文件中；<br>
+同时记忆需要进行整理（去重、合并矛盾、淘汰过时）</p>
+<h1>并发</h1>
+<h4 id="Background-Tasks">Background Tasks</h4>
+<p>也就是把慢操作丢后台运行</p>
+<p>cc通过<code>run_in_background: boolean</code> 参数控制命令是否丢后台</p>
+<p>已完成的任务通过独立的task_notification推入消息队列，在下一次loop循环前，检查消息队列，把任务结果合并进上下文</p>
+<h4 id="Cron-Scheduler"><strong>Cron Scheduler</strong></h4>
+<p>比如我希望agent能在每天早上9点跑一下全量测试，这就得用上定时调度器了。</p>
+<p>四层模型：</p>
+<ol>
+<li>Scheduler：独立 daemon 线程，每秒轮询判断时间到没到</li>
+<li>Queue（cron_queue）：调度线程写入已触发任务</li>
+<li>Queue Processor：发现队列非空且 Agent 空闲，拉起一轮 agent_loop</li>
+<li>Consumer（agent_loop）：从队列消费，注入到 messages</li>
+</ol>
+<p>三层通过 <code>cron_queue</code>、<code>cron_lock</code>、<code>agent_lock</code> 解耦：生产者（调度线程）、交付者（queue processor）、消费者（agent_loop）。</p>
+<p>定时任务会在时间点到时进入创建定时任务的那个会话窗口中等待被消费。</p>
+<h1>多Agent平台</h1>
+<p><a href="https://learn.shareai.run/zh/s12/">Learn Claude Code</a></p>
+<p>不想学了，感觉力竭了，这部分我粗看了一下，大概就是讲团队agent协作，与subagent的单向汇报有所区别。这个得在cc中把这一功能打开，然后在聊天框中说：</p>
+<p>“请审查这个代码库的问题。安排：</p>
+<ul>
+<li>一名队友专注安全漏洞</li>
+<li>一名队友检查性能瓶颈</li>
+<li>一名队友分析测试覆盖率<br>
+最后汇总成报告。”</li>
+</ul>
+<p>除此之外，还有讲了任务之间的依赖关系，B任务必须等A任务完成了才能开始，它们之间用文档协议来冻结具体依赖事项。</p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>agent</tag>
+        <tag>claud code</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>flask与fastAPI巩固</title>
+    <url>/2026/06/10/flask%E4%B8%8EfastAPI%E5%B7%A9%E5%9B%BA/</url>
+    <content><![CDATA[<h1>异步</h1>
+<h2 id="并发模型对比">并发模型对比</h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th style="text-align:left">框架</th>
+<th style="text-align:left">并发方式</th>
+<th style="text-align:left">原理</th>
+<th style="text-align:left">适合场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Flask</strong></td>
+<td style="text-align:left">多线程/多进程</td>
+<td style="text-align:left">每个请求新建线程</td>
+<td style="text-align:left">CPU密集型、阻塞IO</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>FastAPI</strong></td>
+<td style="text-align:left">异步事件循环（单线程）</td>
+<td style="text-align:left">await 切换任务</td>
+<td style="text-align:left">高并发IO操作</td>
+</tr>
+</tbody>
+</table></div>
+<p>flask实现并发大概流程：<br>
+假如app.py集成了路由，然后路由下定义了业务逻辑函数，那么当多个请求到来时，各个请求互不影响，app.py会为各个请求创建线程，每个线程各自执行。所以假如业务逻辑函数实现需要3秒，当三个请求同时来到时，总处理时间也是3秒。</p>
+<p>对于高并发以及实时场景，更主流的框架是faskAPI，后面简称fast。所以我重点学习fast</p>
+<p><a href="http://xn--app-y28dq71iey5d.py">下面是app.py</a></p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> fastapi <span class="keyword">import</span> FastAPI</span><br><span class="line"><span class="keyword">import</span> asyncio</span><br><span class="line"></span><br><span class="line">app = FastAPI()</span><br><span class="line"></span><br><span class="line"><span class="meta">@app.get(<span class="params"><span class="string">&#x27;/sleep&#x27;</span></span>)</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">sleep</span>():</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;任务开始&quot;</span>)</span><br><span class="line">    <span class="keyword">await</span> asyncio.sleep(<span class="number">3</span>)  <span class="comment"># 模拟IO等待</span></span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;任务结束&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&#x27;ok&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&#x27;__main__&#x27;</span>:</span><br><span class="line">    <span class="keyword">import</span> uvicorn  //要用uvicorn启动fast项目，但是官方推荐在命令行用   						//uvicorn app:app --reload 启动</span><br><span class="line">    uvicorn.run(app, host=<span class="string">&quot;127.0.0.1&quot;</span>, port=<span class="number">8000</span>)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>下面是test_fastapi_client.py，用于模拟用户请求</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">import</span> asyncio</span><br><span class="line"><span class="keyword">import</span> time</span><br><span class="line"><span class="keyword">import</span> httpx//支持异步的客户端，与asyncio.gather配合来同时发请求</span><br><span class="line"></span><br><span class="line">URL = <span class="string">&quot;http://127.0.0.1:8000/sleep&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">fetch</span>(<span class="params">client, request_id</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;异步发起 GET 请求并打印耗时&quot;&quot;&quot;</span></span><br><span class="line">    start_time = time.time()</span><br><span class="line">    response = <span class="keyword">await</span> client.get(URL)</span><br><span class="line">    end_time = time.time()</span><br><span class="line"></span><br><span class="line">    <span class="built_in">print</span>(<span class="string">f&quot;[请求 <span class="subst">&#123;request_id&#125;</span>] 状态码: <span class="subst">&#123;response.status_code&#125;</span>, &quot;</span></span><br><span class="line">          <span class="string">f&quot;响应内容: <span class="subst">&#123;response.text&#125;</span>, &quot;</span></span><br><span class="line">          <span class="string">f&quot;耗时: <span class="subst">&#123;end_time - start_time:<span class="number">.2</span>f&#125;</span>秒&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">main</span>():</span><br><span class="line">    <span class="comment"># 使用 httpx.AsyncClient 保持长连接，提升并发性能</span></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">with</span> httpx.AsyncClient() <span class="keyword">as</span> client:</span><br><span class="line">        tasks = []</span><br><span class="line">        total_start = time.time()</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 创建 3 个并发任务</span></span><br><span class="line">        <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">1</span>, <span class="number">4</span>):</span><br><span class="line">            tasks.append(fetch(client, i))</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 使用 gather 并发执行所有任务</span></span><br><span class="line">        <span class="keyword">await</span> asyncio.gather(*tasks)</span><br><span class="line"></span><br><span class="line">        total_end = time.time()</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">&quot;-&quot;</span> * <span class="number">40</span>)</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;总耗时: <span class="subst">&#123;total_end - total_start:<span class="number">.2</span>f&#125;</span>秒&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&quot;__main__&quot;</span>:</span><br><span class="line">    asyncio.run(main())</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>运行后终端打印分别如下：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610201556890.png"  alt="image-20260610201556812"><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610201610304.png"  alt="image-20260610201610262"></p>
+<p>为什么是2，1，3呢？因为逻辑是先创建任务（把任务加到人物列表中），然后并发执行，执行先后顺序多少会有细微不同（随机情况）</p>
+<h2 id="为什么要用httpx-AsyncClient-保持长连接">为什么要用httpx.AsyncClient 保持长连接</h2>
+<p>这里涉及到通信问题。首先要说明flask和fast都是用的http协议通信。</p>
+<p>在使用普通的同步 HTTP 客户端（如 <code>requests</code>）时，每次发起请求都会经历：<strong>建立 TCP 连接 -&gt; 发送数据 -&gt; 接收数据 -&gt; 关闭连接</strong>。如果并发发 3 个请求，就会重复这个过程 3 次。</p>
+<p>而在 FastAPI 的异步世界中，我们使用 <code>httpx.AsyncClient</code> 作为上下文管理器（<code>async with httpx.AsyncClient() as client:</code>），起到连接复用的功能：它在后台维持底层的 TCP 连接不中断。当连续发出多个请求时，它会直接复用已经建立好的通道，省去了反复握手、建立连接的开销。</p>
+<p>fast这个异步模型，基于事件循环来工作。当遇到await操作时，当前协程会主动让出事件循环的控制权，使其立马去处理其它的http请求，等await操作完成了再回来继续执行下一步。这里可以理解为主厨同时炒多个菜，然后到处走动</p>
+<p>注意点：</p>
+<p>虽然这里例子中fast用的是http协议，但是它也原生支持websocket协议，用于实时通话等场景：</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="meta">@app.websocket(<span class="params"><span class="string">&quot;/ws&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">websocket_endpoint</span>(<span class="params">websocket: WebSocket</span>):</span><br><span class="line">    <span class="keyword">await</span> websocket.accept()</span><br><span class="line">    <span class="keyword">while</span> <span class="literal">True</span>:</span><br><span class="line">        data = <span class="keyword">await</span> websocket.receive_text()</span><br><span class="line">        <span class="keyword">await</span> websocket.send_text(<span class="string">f&quot;Message text was: <span class="subst">&#123;data&#125;</span>&quot;</span>)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>fast有个优点就是可以自动生成接口文档，假如项目运行在localhost:9999，那么localhost:9999/doc就是文档界面。</p>
+<h1>TCP协议</h1>
+<p>这就是著名的三次握手、四次挥手协议</p>
+<p>我们可以把它想象成两个人（客户端 A 和服务器 B）在嘈杂的环境中打电话：</p>
+<ul>
+<li><strong>第一次握手（A -&gt; B）：</strong> A 拨通电话说：“喂，你能听到我说话吗？”（这在技术上叫发送 <code>SYN</code> 报文，表示请求建立连接）。</li>
+<li><strong>第二次握手（B -&gt; A）：</strong> B 听到了，回复道：“我能听到你说话！那你能听到我说话吗？”（技术上叫返回 <code>SYN + ACK</code>，表示同意并反问确认）。</li>
+<li><strong>第三次握手（A -&gt; B）：</strong> A 回答道：“我也能听到你说话！”（技术上叫发送 <code>ACK</code>，表示最终确认）。</li>
+</ul>
+<p>既然有开始，就有结束。当数据传输完毕，不需要再聊的时候，就需要断开连接。因为 TCP 是双向的（既能发又能收），所以关闭连接比建立连接多了一步，被称为<strong>四次挥手</strong>：</p>
+<ul>
+<li>A 说：“我说完了。”（FIN）</li>
+<li>B 回：“好的，我知道了。”（ACK）</li>
+<li>B 接着说：“我也说完了。”（FIN）</li>
+<li>A 回：“好的，那就挂了吧。”（ACK）</li>
+</ul>
+<h2 id="协议套娃">协议套娃</h2>
+<p>TCP协议是HTTP协议和Websocket协议的底层协议。这里联系到协议套娃：</p>
+<p>在计算机里，当你通过浏览器访问一个网页时，数据是这样一层层往下传的：</p>
+<ul>
+<li><strong>应用层 (HTTP)：</strong> 浏览器说：“我要请求 <code>/sleep</code> 接口！”（写好信件内容）</li>
+<li><strong>传输层 (TCP)：</strong> 操作系统接过信件，把它塞进信封，贴上收发件人地址，并准备发起“三次握手”确认通道。（安排物流运输）</li>
+<li><strong>网络层 (IP)：</strong> 邮政局看着信封上的地址，决定这封信要经过哪几个城市的转运中心才能到达对方电脑。（规划跨城市运输路线）</li>
+<li><strong>物理/链路层 (网线/Wi-Fi)：</strong> 最终变成电信号或无线电波，通过网线和路由器发送出去。（货车开上高速公路）</li>
+</ul>
+<p>当数据到达服务器时，再反过来一层层拆开（解封装），最后把 HTTP 的内容交给 FastAPI 或 Flask 处理。</p>
+<h1>ORM（对象关系映射）</h1>
+<p>对于fast,官方给的orm是sqlalchemy（之前有过学习），今天学习Tortoise,受Djiango启发。</p>
+<h3 id="fast的ORM操作，主要参考">fast的ORM操作，主要参考</h3>
+<h4 id="1、创建模型">1、创建模型</h4>
+<p>以选课系统为例：创建个模型类文件 <a href="http://models.py">models.py</a>，每个类对应一张表</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment">#导入tortoise</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> tortoise.models <span class="keyword">import</span> Model</span><br><span class="line"><span class="keyword">from</span> tortoise <span class="keyword">import</span> fields</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#创建班级类</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Clas</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;班级名称&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#创建老师类</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Teacher</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="built_in">id</span> = fields.IntField(pk=<span class="literal">True</span>)</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;姓名&#x27;</span>)</span><br><span class="line">    tno = fields.IntField(description=<span class="string">&#x27;账号&#x27;</span>)</span><br><span class="line">    pwd = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;密码&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#课程表</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Course</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="built_in">id</span> = fields.IntField(pk=<span class="literal">True</span>)</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;课程名&#x27;</span>)</span><br><span class="line">    teacher = fields.ForeignKeyField(<span class="string">&#x27;models.Teacher&#x27;</span>, related_name=<span class="string">&#x27;courses&#x27;</span>, description=<span class="string">&#x27;课程讲师&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#创建学生类</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Student</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="built_in">id</span> = fields.IntField(pk=<span class="literal">True</span>)</span><br><span class="line">    sno = fields.IntField(description=<span class="string">&#x27;学号&#x27;</span>)</span><br><span class="line">    <span class="comment">#description 在接口文档有个显示</span></span><br><span class="line">    pwd = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;密码&#x27;</span>)</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;姓名&#x27;</span>)</span><br><span class="line">    <span class="comment"># 一对多，反向查询时使用related_name</span></span><br><span class="line">    clas = fields.ForeignKeyField(<span class="string">&#x27;models.Clas&#x27;</span>, related_name=<span class="string">&#x27;students&#x27;</span>)</span><br><span class="line">    <span class="comment"># 多对多</span></span><br><span class="line">    courses = fields.ManyToManyField(<span class="string">&#x27;models.Course&#x27;</span>, related_name=<span class="string">&#x27;students&#x27;</span>,description=<span class="string">&#x27;学生选课表&#x27;</span>)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<h4 id="2、创建数据库连接配置文件">2、创建数据库连接配置文件</h4>
+<p><a href="http://xn--settings-8q7m267h.py">创建settings.py</a> 配置文件</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">TORTOISE_ORM = &#123;</span><br><span class="line">    <span class="string">&#x27;connections&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;default&#x27;</span>: &#123;</span><br><span class="line">            <span class="comment"># &#x27;engine&#x27;: &#x27;tortoise.backends.asyncpg&#x27;,  PostgreSQL</span></span><br><span class="line">            <span class="string">&#x27;engine&#x27;</span>: <span class="string">&#x27;tortoise.backends.mysql&#x27;</span>,  <span class="comment"># MySQL or Mariadb</span></span><br><span class="line">            <span class="string">&#x27;credentials&#x27;</span>: &#123;</span><br><span class="line">                <span class="string">&#x27;host&#x27;</span>: <span class="string">&#x27;10.10.0.52&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;port&#x27;</span>: <span class="string">&#x27;3306&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;user&#x27;</span>: <span class="string">&#x27;root&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;password&#x27;</span>: <span class="string">&#x27;Jingxxxxxxxx&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;database&#x27;</span>: <span class="string">&#x27;fastapi&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;minsize&#x27;</span>: <span class="number">1</span>,</span><br><span class="line">                <span class="string">&#x27;maxsize&#x27;</span>: <span class="number">5</span>,</span><br><span class="line">                <span class="string">&#x27;charset&#x27;</span>: <span class="string">&#x27;utf8mb4&#x27;</span>,</span><br><span class="line">                <span class="string">&quot;echo&quot;</span>: <span class="literal">True</span></span><br><span class="line">            &#125;</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;apps&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;models&#x27;</span>: &#123;</span><br><span class="line">            <span class="comment">#这个models就是自己配置的models.py位置</span></span><br><span class="line"></span><br><span class="line">            <span class="string">&#x27;models&#x27;</span>: [<span class="string">&#x27;models&#x27;</span>],</span><br><span class="line">            <span class="string">&#x27;default_connection&#x27;</span>: <span class="string">&#x27;default&#x27;</span>,</span><br><span class="line"></span><br><span class="line">        &#125;</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;use_tz&#x27;</span>: <span class="literal">False</span>,</span><br><span class="line">    <span class="string">&#x27;timezone&#x27;</span>: <span class="string">&#x27;Asia/Shanghai&#x27;</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<h4 id="3、启动项目">3、启动项目</h4>
+<p>app.py启动项目</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> fastapi <span class="keyword">import</span> FastAPI  <span class="comment"># FastAPI 是一个为你的 API 提供了所有功能的 Python 类。</span></span><br><span class="line"><span class="keyword">import</span> uvicorn</span><br><span class="line"><span class="keyword">from</span> tortoise.contrib.fastapi <span class="keyword">import</span> register_tortoise</span><br><span class="line"><span class="keyword">from</span> settings <span class="keyword">import</span> TORTOISE_ORM</span><br><span class="line"></span><br><span class="line"><span class="comment">#创建应用程序，app是应用程序名</span></span><br><span class="line">app = FastAPI()  <span class="comment"># 这个实例将是创建你所有 API 的主要交互对象。这个 app 同样在如下命令中被 uvicorn 所引用</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 该方法会在fastapi启动时触发，内部通过传递进去的app对象，监听服务启动和终止事件</span></span><br><span class="line"><span class="comment"># 当检测到启动事件时，会初始化Tortoise对象，如果generate_schemas为True则还会进行数据库迁移</span></span><br><span class="line"><span class="comment"># 当检测到终止事件时，会关闭连接</span></span><br><span class="line">register_tortoise(</span><br><span class="line">    app,</span><br><span class="line">    <span class="comment">#数据库配置信息</span></span><br><span class="line">    config=TORTOISE_ORM,</span><br><span class="line">    <span class="comment"># generate_schemas=True,  # 如果数据库为空，则自动生成对应表单，生产环境不要开</span></span><br><span class="line">    <span class="comment"># add_exception_handlers=True,  # 生产环境不要开，会泄露调试信息</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&#x27;__main__&#x27;</span>:</span><br><span class="line">    <span class="comment">#注意，run的第一个参数 必须是文件名:应用程序名</span></span><br><span class="line">    uvicorn.run(<span class="string">&quot;quickstart:app&quot;</span>, port=<span class="number">8080</span>,  reload=<span class="literal">True</span>, workers=<span class="number">1</span>)</span><br><span class="line"></span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>正常启动后便连接到了数据库</p>
+<h4 id="4、根据模型类创建数据库表">4、根据模型类创建数据库表</h4>
+<p>这里依靠ORM迁移工具aerich，结合tortoise异步orm框架使用。</p>
+<p>迁移工具可以理解为核心功能是生成和执行数据库迁移脚本（SQL），实现数据库的增删改（没有查，并非少打字）功能，然后异步可以理解为aerich和tortoise是高度绑定的，它们共用配置文件，当执行查询等操作时，这些I/O操作都是非阻塞的。</p>
+<p>回到操作步骤，这一步骤分多个小步骤，大概是初始化配置、然后迁移操作、回退操作（类似git）等，都是用命令实现，命令语句和大多工具的用法差不多。具体可参考原文。</p>
+<h3 id="查询功能">查询功能</h3>
+<p>在分发的路由中的路由函数中，把sql的查询语句写成查询函数：</p>
+<p>all查询：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611154900418.png"  alt="image-20260611154900364"></p>
+<p>循环打印：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611154923611.png"  alt="image-20260611154923544"></p>
+<h3 id="静态页面">静态页面</h3>
+<p>就是把查询到的信息，以你喜欢的方式，更好看的呈现在浏览器上。</p>
+<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment">#导入模板的包</span></span><br><span class="line"><span class="keyword">from</span> fastapi.templating <span class="keyword">import</span> Jinja2Templates</span><br><span class="line"></span><br><span class="line"><span class="comment"># 实例化Jinja2对象，并将文件夹路径设置为以templates命名的文件夹</span></span><br><span class="line">templates = Jinja2Templates(directory=<span class="string">&quot;templates&quot;</span>)</span><br><span class="line"></span><br><span class="line">接口：</span><br><span class="line"><span class="meta">@api_student.get(<span class="params"><span class="string">&quot;/index&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">show_student</span>(<span class="params">request:Request</span>):</span><br><span class="line">    students = <span class="keyword">await</span> Student.<span class="built_in">all</span>()</span><br><span class="line">    <span class="keyword">return</span> templates.TemplateResponse(</span><br><span class="line">        <span class="string">&#x27;index.html&#x27;</span>, <span class="comment">#第一个参数放模板文件</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="string">&#x27;request&#x27;</span>: request,  <span class="comment"># 注意，返回模板响应时，必须有request键值对，且值为Request请求对象</span></span><br><span class="line">            <span class="string">&#x27;students&#x27;</span>:students</span><br><span class="line"></span><br><span class="line">        &#125;, <span class="comment">#context上下文对象，是个字典</span></span><br><span class="line">    )</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611154944963.png"  alt="image-20260611154944909"></p>
+<p>启动程序后，浏览器访问：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611155001865.png"  alt="image-20260611155001817"></p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>flask</tag>
+        <tag>fastAPI</tag>
+        <tag>python</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>Sim开发日记</title>
     <url>/2026/07/16/Sim%E5%BC%80%E5%8F%91%E6%97%A5%E8%AE%B0/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -245,464 +616,8 @@
         <category>开发</category>
       </categories>
       <tags>
+        <tag>go</tag>
         <tag>Sim</tag>
-        <tag>go</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>20岁生日</title>
-    <url>/2026/08/21/20%E5%B2%81%E7%94%9F%E6%97%A5/</url>
-    <content><![CDATA[<p>今天是一个很低调的生日，回想一下之前：<br>
-19岁是和hyh等人吃的烤鱼；18岁是和妹妹一起吃的烧烤（低调但美好）；17岁是在学校低调过的（我很晚才告诉杰，他第二天请了我一根冰棒）；16岁是在阿奶家吃饭；再往前就记不得了</p>
-<p>今年很不一样阿，我收到了第一个女生送的生日礼物（而且还是小美的哈哈）。</p>
-<p>早上醒来还没清醒就看到老妈的红包了，然后上午小美的祝福，然后是琪峰、天成、表、阿奶、老爸、阿伯。</p>
-<p>现在是已经十一点了，我还没下班呢，今天下午做这个项目做的我脑袋阻塞了，感觉自己好无能，吃了个晚饭，回来好好整理了下自己的代码，发现其实还好，悟道了一个东西，就是从全局的视角来以最最简单的方式实现mvp，并学会如何控制目录结构。这种掌控感才不会让我控不住AI。很有收获</p>
-<p>还有一件我认为很有意义的事情，明天为了去天津和lmk打球，我不要那130块钱房费了，我心里知道，我如果为了省钱不去天津或者看后面渺茫的机会，我会在未来某一天后悔。但我如果选择放弃130，我未来一定不会后悔的！</p>
-<p>下班！</p>
-]]></content>
-      <categories>
-        <category>杂谈</category>
-      </categories>
-  </entry>
-  <entry>
-    <title>claude code 拆解</title>
-    <url>/2026/09/16/claude-code-%E6%8B%86%E8%A7%A3/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p><a href="https://learn.shareai.run/zh/">Learn Claude Code</a></p>
-<p>这是claude code的学习网站，我在网上游荡的时候偶然发现的。其实学习claude code的底层架构是个不小的学习量，一般人都不太想学的，但我不太一样，因为有此面试被问到了学没学过claude code底层，我。。。</p>
-<h1>工具与执行</h1>
-<h4 id="Loop">Loop</h4>
-<p>一个最简单的agent一个循环就实现了：</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">agent_loop</span>(<span class="params">messages</span>):</span><br><span class="line">    <span class="keyword">while</span> <span class="literal">True</span>:</span><br><span class="line">        response = client.messages.create(</span><br><span class="line">            model=MODEL, system=SYSTEM, messages=messages,</span><br><span class="line">            tools=TOOLS, max_tokens=<span class="number">8000</span>,</span><br><span class="line">        )</span><br><span class="line">        messages.append(&#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;assistant&quot;</span>, <span class="string">&quot;content&quot;</span>: response.content&#125;)</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> response.stop_reason != <span class="string">&quot;tool_use&quot;</span>:</span><br><span class="line">            <span class="keyword">return</span></span><br><span class="line"></span><br><span class="line">        results = []</span><br><span class="line">        <span class="keyword">for</span> block <span class="keyword">in</span> response.content:</span><br><span class="line">            <span class="keyword">if</span> block.<span class="built_in">type</span> == <span class="string">&quot;tool_use&quot;</span>:</span><br><span class="line">                output = run_bash(block.<span class="built_in">input</span>[<span class="string">&quot;command&quot;</span>])</span><br><span class="line">                results.append(&#123;</span><br><span class="line">                    <span class="string">&quot;type&quot;</span>: <span class="string">&quot;tool_result&quot;</span>,</span><br><span class="line">                    <span class="string">&quot;tool_use_id&quot;</span>: block.<span class="built_in">id</span>,</span><br><span class="line">                    <span class="string">&quot;content&quot;</span>: output,</span><br><span class="line">                &#125;)</span><br><span class="line">        messages.append(&#123;<span class="string">&quot;role&quot;</span>: <span class="string">&quot;user&quot;</span>, <span class="string">&quot;content&quot;</span>: results&#125;)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>说白了就是从之前我们作为LLM与ide之间的传话者这个过程被自动化了。</p>
-<h4 id="Tool-Use">Tool Use</h4>
-<p>最基本的工具就是bash、文件读写，后面加工具只需：</p>
-<ol>
-<li><strong>定义工具</strong>：在 <code>TOOLS</code> 数组里加一条描述</li>
-<li><strong>注册处理函数</strong>：在 <code>TOOL_HANDLERS</code> 字典里加一个映射</li>
-</ol>
-<p>一般LLM一次会返回多个工具调用，cc一般把工具调用拆分为多个batch，然后按batch顺序并行或串行执行：[read A, read B, glob *.py, bash “rm x”, read C]<br>
-→ batch1(并发): [read A, read B, glob *.py]<br>
-→ batch2(串行): [bash “rm x”]<br>
-→ batch3(并发): [read C]</p>
-<p>当然运行时也会在这做个并发安全判断的</p>
-<h4 id="Permission">Permission</h4>
-<p>不肯能所有的工具想执行就执行，必须靠代码来约束权限。</p>
-<p>用一个列表维护哪些工具是allow/deny/ask</p>
-<h4 id="Hooks">Hooks</h4>
-<p>hook是被当作扩展加入agent编排的，初看和工具调用贼像，但其实很不同：</p>
-<div class="table-container"><table>
-<thead>
-<tr>
-<th style="text-align:left">维度</th>
-<th style="text-align:left">Hook</th>
-<th style="text-align:left">工具调用 (Tool Call)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left">触发者</td>
-<td style="text-align:left">框架/运行时自动触发</td>
-<td style="text-align:left">LLM 主动决策发起</td>
-</tr>
-<tr>
-<td style="text-align:left">决策来源</td>
-<td style="text-align:left">预定义的规则/事件</td>
-<td style="text-align:left">模型的推理</td>
-</tr>
-<tr>
-<td style="text-align:left">控制流</td>
-<td style="text-align:left">拦截、修改、观察</td>
-<td style="text-align:left">请求-执行-返回结果</td>
-</tr>
-<tr>
-<td style="text-align:left">是否进 LLM 上下文</td>
-<td style="text-align:left">通常不进</td>
-<td style="text-align:left">进（作为 tool result）</td>
-</tr>
-<tr>
-<td style="text-align:left">典型时机</td>
-<td style="text-align:left">事件前后（before/after）</td>
-<td style="text-align:left">任意需要外部能力时</td>
-</tr>
-</tbody>
-</table></div>
-<p>比如用户输入的敏感词校验、日志记录啥的，LLM对hook的工作是无感知的。并且hook是在agent编排的某个生命周期固定会触发执行的。</p>
-<h1>规划与协调</h1>
-<h4 id="TodoWrite">TodoWrite</h4>
-<p>随着上下文的增长，为防止Agent对主要任务的注意力被稀释，新增 todo_write工具，作用是让模型理清楚任务，自主维护步骤列表(覆盖式更新)。</p>
-<p>什么时候调用？<br>
-让模型隐式判断任务复杂度，复杂的话就调用，同时用一个reminder检测模型多久没调用todo_write了，要是超过三次，就自动注入一条提醒。</p>
-<h4 id="Subagent">Subagent</h4>
-<p>这和我收到一个大任务，然后派其他人去并行完成各个小任务的思想以及流程都一样的。</p>
-<p>subagent会新开一个上下文。在这个上下文中：</p>
-<h5 id="主-agent-要-描述好-的两层"><strong>主 agent 要&quot;描述好&quot;的两层</strong></h5>
-<p><strong>1. 任务本身</strong></p>
-<ul>
-<li>要做什么、做到什么程度</li>
-<li>期望的输出格式（结构化？diff？一段总结？）</li>
-<li>边界和约束（不要动什么、权限范围）</li>
-</ul>
-<p><strong>2. 任务相关上下文</strong></p>
-<ul>
-<li>相关文件路径、代码片段</li>
-<li>已知的背景、前置结论</li>
-<li>用户的原话或关键需求</li>
-<li>为什么做这件事（意图）</li>
-</ul>
-<p>最后只拿subagent的结果，subagent在主进程内或者子进程内运行都可。</p>
-<h4 id="Skills">Skills</h4>
-<p>要知道的首先是渐进式加载，只有真正要用时才加载skill的全部内容，不然只加载描述，这里新增一个load_skill工具来加载所有.skills下的skill描述。</p>
-<p>我们在实际开发时，遇到某些任务其实也可以让AI自己把整个流程总结为一个skill，下次就可以很快的调用skill完成任务。</p>
-<h4 id="System-Prompt">System Prompt</h4>
-<p>一个思想：<strong>prompt 是组装出来的，不是写死的</strong></p>
-<p>运行时根据真实状态按需拼接，并缓存结果避免重复组装</p>
-<p>具体要掌握的是这几个可迁移的设计思路：（可把下面复制让AI举例理解）</p>
-<ol>
-<li><strong>分段（section 化）</strong>：把 prompt 按职责拆开，独立维护、独立演进。这是后面所有&quot;按需加载&quot;的基础。</li>
-<li><strong>按真实状态决定加载什么</strong>：section 是否加载，取决于工具是否注册、文件是否存在这类<strong>客观状态</strong>，而不是在用户消息里搜关键词。这是保证行为可预测的关键。</li>
-<li><strong>缓存要有正确的 key</strong>：用 <code>json.dumps(sort_keys=True)</code> 而非 <code>hash()</code>，因为 Python 的 <code>hash()</code> 有进程随机化，且遇到 list/dict 会报错。这是一个很实际的工程细节。（这里就是每次要执行拼接提示词时，把当前 context （持有哪些工具、有无记忆文件等）序列化成一个 key，跟上次的 key 比一比；相同就直接返回缓存，不相同才重新拼接。）</li>
-</ol>
-<h4 id="Error-Recovery">Error Recovery</h4>
-<p>生产环境中 API 错误是常态。三种最常见的故障模式：<strong>输出被截断</strong>（模型话说一半 token 用完了）、<strong>上下文超限</strong>（压缩后还是太长）、<strong>临时故障</strong>（429 限流 / 529 过载）。一个不处理错误的 Agent 就像一个一碰就熄火的车。当然cc远不止这几个错误码</p>
-<p><strong>对于输出被截断：</strong></p>
-<p>直接把 <code>max_tokens</code> 从 8K 升级到 64K（8 倍空间），重试同一请求——此时不追加截断输出到 messages，保持原始请求不变。如果 64K 还是不够，才保存截断输出并注入续写提示让模型接着刚才的话继续说，最多 3 次。</p>
-<p><strong>对于上下文超限：</strong></p>
-<p>触发 reactive compact——比 auto compact 更激进。教学版只保留最后 5 条消息模拟压缩效果；真实实现会调用 LLM 生成 compact 摘要再重试。压缩后重试。但如果压缩过一次还是超限，只能退出——再压缩也不会变小</p>
-<p><strong>对于临时故障：</strong></p>
-<p>网络抖动、429 限流、529 过载——这些不是 bug，是分布式系统的常态。429 和 529 统一走指数退避 + 抖动：第一次等 0.5 秒，第二次等 1 秒，第三次等 2 秒，最多 10 次。加随机抖动让并发请求不在同一时刻重试。连续 3 次 529 过载 → 切换到备用模型。</p>
-<h1>记忆管理</h1>
-<h4 id="Context-Compact">Context Compact</h4>
-<p>采用多层压缩策略（按顺序的）：</p>
-<p>1、大结果落盘：统计最后一条 user 消息里所有 <code>tool_result</code> 的总大小，超过 200KB 就按大小排序，从最大的开始把完整内容写入磁盘（<code>.task_outputs/tool-results/</code>），上下文里只留 <code>&lt;persisted-output&gt;</code> 标记 + 前 2000 字符预览</p>
-<p>2、裁掉无关的旧对话：当消息数超过 50 条时，保留头部 3 条（初始上下文）和尾部 47 条（当前工作），把中间的部分裁掉，并在切口处插入一条占位消息</p>
-<p>3、旧工具结果占位：只保留最近 3 条 <code>tool_result</code> 的完整内容，更旧的如果内容超过 120 字符，就替换成一行占位符：<code>[Earlier tool result compacted. Re-run if needed.]</code></p>
-<p>4、LLM 全量摘要（得调API）：</p>
-<p>a.保存 transcript：完整对话写入 <code>.transcripts/</code>，JSONL 格式。</p>
-<p>b.LLM 生成摘要：把对话历史发给 LLM，要求保留当前目标、重要发现、已改文件、剩余工作、用户约束等关键信息。</p>
-<p>c.替换消息列表：所有旧消息被替换成一条摘要消息。</p>
-<p>​	(熔断器)：连续失败 3 次后停止重试，防止死循环浪费 API 调用。</p>
-<p>5、应急：reactive_compact：API 仍然返回 <code>prompt_too_long</code>（413），说明上下文增长速度超过了压缩触发速度。比 <code>compact_history</code> 更激进——同样先保存 transcript、生成摘要，但从尾部回退，只保留最近几条消息（默认回退到倒数第 5 条），同时避免留下孤立的 <code>tool_result</code>。</p>
-<h4 id="memory">memory</h4>
-<p><em>压缩会丢细节, 要有一层不丢的&quot; — 文件仓库 + 索引 + 按需加载，跨压缩、跨会话。</em></p>
-<p>什么应该作为长期记忆呢？</p>
-<p>四类记忆，各有用途：</p>
-<div class="table-container"><table>
-<thead>
-<tr>
-<th style="text-align:left">类型</th>
-<th style="text-align:left">回答什么</th>
-<th style="text-align:left">示例</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left">user</td>
-<td style="text-align:left">你是谁</td>
-<td style="text-align:left">“用 tab 不用空格”</td>
-</tr>
-<tr>
-<td style="text-align:left">feedback</td>
-<td style="text-align:left">怎么做事</td>
-<td style="text-align:left">“别 mock 数据库”</td>
-</tr>
-<tr>
-<td style="text-align:left">project</td>
-<td style="text-align:left">正在发生什么</td>
-<td style="text-align:left">“auth 重写是合规驱动”</td>
-</tr>
-<tr>
-<td style="text-align:left">reference</td>
-<td style="text-align:left">东西在哪找</td>
-<td style="text-align:left">“pipeline bug 在 Linear INGEST”</td>
-</tr>
-</tbody>
-</table></div>
-<p>每个记忆是一个 <code>.md</code> 文件，YAML frontmatter 记录元数据（像skill那样），每次加载仅加载memory.md到system prompts，这是一个记录了*.md的索引的文件，一行一个链接：<br>
-- <a href="user-preference-tabs.md">user-preference-tabs</a> — User prefers tabs for indentation</p>
-<p>写入新记忆时自动重建索引。</p>
-<p>要是索引太多了，就<strong>相关记忆按需注入</strong>，每次调LLM 做一次轻量 side-query，选出相关的文件名。</p>
-<p>然后记忆内容是用户<strong>显式说“记住”<strong>或</strong>表达稳定偏好</strong>时，提取器会保存到记忆文件中；<br>
-同时记忆需要进行整理（去重、合并矛盾、淘汰过时）</p>
-<h1>并发</h1>
-<h4 id="Background-Tasks">Background Tasks</h4>
-<p>也就是把慢操作丢后台运行</p>
-<p>cc通过<code>run_in_background: boolean</code> 参数控制命令是否丢后台</p>
-<p>已完成的任务通过独立的task_notification推入消息队列，在下一次loop循环前，检查消息队列，把任务结果合并进上下文</p>
-<h4 id="Cron-Scheduler"><strong>Cron Scheduler</strong></h4>
-<p>比如我希望agent能在每天早上9点跑一下全量测试，这就得用上定时调度器了。</p>
-<p>四层模型：</p>
-<ol>
-<li>Scheduler：独立 daemon 线程，每秒轮询判断时间到没到</li>
-<li>Queue（cron_queue）：调度线程写入已触发任务</li>
-<li>Queue Processor：发现队列非空且 Agent 空闲，拉起一轮 agent_loop</li>
-<li>Consumer（agent_loop）：从队列消费，注入到 messages</li>
-</ol>
-<p>三层通过 <code>cron_queue</code>、<code>cron_lock</code>、<code>agent_lock</code> 解耦：生产者（调度线程）、交付者（queue processor）、消费者（agent_loop）。</p>
-<p>定时任务会在时间点到时进入创建定时任务的那个会话窗口中等待被消费。</p>
-<h1>多Agent平台</h1>
-<p><a href="https://learn.shareai.run/zh/s12/">Learn Claude Code</a></p>
-<p>不想学了，感觉力竭了，这部分我粗看了一下，大概就是讲团队agent协作，与subagent的单向汇报有所区别。这个得在cc中把这一功能打开，然后在聊天框中说：</p>
-<p>“请审查这个代码库的问题。安排：</p>
-<ul>
-<li>一名队友专注安全漏洞</li>
-<li>一名队友检查性能瓶颈</li>
-<li>一名队友分析测试覆盖率<br>
-最后汇总成报告。”</li>
-</ul>
-<p>除此之外，还有讲了任务之间的依赖关系，B任务必须等A任务完成了才能开始，它们之间用文档协议来冻结具体依赖事项。</p>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>agent</tag>
-        <tag>claud code</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>Eino初学</title>
-    <url>/2026/07/04/Eino%E5%88%9D%E5%AD%A6/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>此时是已经初步学习了go中的各个主流框架（其实也就gozero、grpc），主要是为了更加深入的了解Sim,我还需学习为go量身打造的agent框架----Eino，可以粗糙的理解为把langchain工程落地的go版本</p>
-<p>此博客搭配笔记<a href="https://mirage-thought-d06.notion.site/Eino-21d747825dae807ca9b3ff601c655f4a%E9%A3%9F%E7%94%A8%E6%9B%B4%E4%BD%B3">https://mirage-thought-d06.notion.site/Eino-21d747825dae807ca9b3ff601c655f4a食用更佳</a></p>
-<p>这里放一幅图，现在我还看的不是很通透，也许后面回顾时再来看就通透了。</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260704172457036.png"  alt="image-20260704172456731"></p>
-<h1>React Agent</h1>
-<p>React（Reasoning+Acting）并不是一个框架，而是一种agent设计思想，也就上让agent不断思考并调用工具再思考，直到完成最终目标的过程。</p>
-<p>//<em><strong>接下来介绍构建agent的各个组件</strong></em></p>
-<h1>ChatModel</h1>
-<p>也就是基础的大模型api，能够返回回复、调整参数、多模态交互</p>
-<p>关于ChatModel的使用，和我当时python调用讯飞差不多：</p>
-<p>准备好.env</p>
-<p>引入库，然后实例化模型，传参传入config，设置好返回模式</p>
-<p>同时定义好message结构体，也就是用户输入，定义还系统提示此，然后把该结构体当作input参数传入generate函数，得到返回，如果是流式返回，还得for chunk啥的</p>
-<h1>ChatTemplate</h1>
-<p>也就是先写一个消息模板，然后后面就只需要传入参数，例如{role}、{task}，就能够嵌入模板形成一份完整的提示词</p>
-<p>//<em><strong>然后是RAG的一些介绍，由于之前学过，这里不做赘述</strong></em>，接下来讲编排相关内容</p>
-<h1>Chain</h1>
-<p>编排分为链式编排和图式编排，链式是图式的一种</p>
-<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="comment">//注册链条</span></span><br><span class="line">chain := compose.NewChain[<span class="type">string</span>, *schema.Message]()<span class="comment">//这里泛型用[]</span></span><br><span class="line"><span class="comment">//连接起各个节点</span></span><br><span class="line">chain.AppendLambda(lambda).AppendChatModel(model)</span><br><span class="line">r, err := chain.Compile(ctx)</span><br><span class="line"><span class="keyword">if</span> err != <span class="literal">nil</span> &#123;</span><br><span class="line">    <span class="built_in">panic</span>(err)</span><br><span class="line">&#125;</span><br><span class="line">answer, err := r.Invoke(ctx, <span class="string">&quot;你好，请告诉我你的名字&quot;</span>)</span><br><span class="line"><span class="keyword">if</span> err != <span class="literal">nil</span> &#123;</span><br><span class="line">    <span class="built_in">panic</span>(err)</span><br><span class="line">&#125;</span><br><span class="line">fmt.Println(answer.Content)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>以上是一个极简链式编排，我还能往里面加工具调用节点，也就是需要我先写好工具函数，定义好工具描述，并注入大模型的可调用工具列表中，然后当我输入一段话时，大模型会思考它是否需要调用工具，要的话就会提取我输入中的参数作为工具函数的参数传入工具函数，然后返回结果再发送给大模型，给出回答。所以可以得到这个过程中大模型是思考了两下的。</p>
-<h1>Graph</h1>
-<p>图可以添加更多的东西，与链的初步区别就是加入了分支，我可以创建多个分支节点，然后用一个分支控制节点来决定流程要往哪个分支走，类似于多个if else。代码流程是需要在创建好节点后把节点加入图，然后再把节点加入分支，才算组成图完毕，我上面所说的这些是不加入大模型的情况，后面还能加入大模型、状态、回调，这些就是 graph编排的高级特性了。</p>
-<h3 id="state">state</h3>
-<p>主要用于记忆功能，让各节点共享state</p>
-<h3 id="callback">callback</h3>
-<p>让经过每个节点时可以做一次例如打印当前节点名称、输入输出的功能。实时监控的感觉</p>
-<h3 id="graph">graph</h3>
-<p>同样的，图也可以作为一个节点嵌入另一个图中</p>
-<h1>开发工具</h1>
-<p>vscode插件eino dev是一个可视化的agent工作流编排工具：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260712143615778.png"  alt="image-20260712143608639"></p>
-<p>编写好后可以生成相应的代码；而且也支持很多debug功能</p>
-<h1>CozeLoop</h1>
-<p>这是个字节推出的适配eino的低代码agent开发平台，具体得用用才知道能干啥，总之看起来功能也很多很详细。</p>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>go</tag>
-        <tag>agent</tag>
-        <tag>Eino</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>gorm</title>
-    <url>/2026/06/22/gorm/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>简单来说，它是一个开发者工具，能让你用操作 Go 结构体（Struct）和对象的方式来与关系型数据库（如 MySQL、PostgreSQL、SQLite 等）进行交互，而无需编写复杂的 SQL 语句。</p>
-<p>核心思想：将数据库中的“表”映射为 Go 程序中的“结构体”，将表中的“行”映射为结构体的“实例”，将表中的“列”映射为结构体的“字段”。</p>
-<h1>安装依赖</h1>
-<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">go get -u gorm.io/gorm</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>假如是操作mysql，那么下一步是：</p>
-<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">go get -u gorm.io/driver/mysql</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>tips：gorm不是全局安装，而是项目级别的，需要在项目已有**<code>go.mod</code>**文件时才能给项目安装</p>
-<p>这里不得不的提一嘴，go的项目依赖是全局安装的，但不需要担心多个项目依赖冲突的问题，因为在全局缓存目录中，go允许一个库的多个版本同时存在。当项目编译时，go编译器只会根据go.mod去编译对应版本的库</p>
-<p>。。。懒得写了，大体流程和python那些都差不多，只是具有了一些gozero的特性而已。</p>
-<h1>查询</h1>
-<p>就像用sql语句查询特定的字段值<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260622191018448.png"  alt="image-20260622191011309"></p>
-<p>也可以执行原生SQL语句：</p>
-<p>Exec(sql) 执行一个语句，返回受影响的行数，用于 删除数据 或者修改数据</p>
-<p>Raw(sql) Scan() 用于查询数</p>
-<p>如：</p>
-<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="comment">//使用原生sql Exec修改article表中的一条数据</span></span><br><span class="line">result := l.svcCtx.DB.Exec(<span class="string">&quot;UPDATE article SET title = ? WHERE id = ?&quot;</span>, <span class="string">&quot;原生sql修改数据&quot;</span>, <span class="number">1</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment">//Raw查询article表中id=2的数据</span></span><br><span class="line">article := []gorm.Article&#123;&#125;</span><br><span class="line">l.svcCtx.DB.Raw(<span class="string">&quot;SELECT * FROM article WHERE id = ?&quot;</span>, <span class="number">2</span>).Scan(&amp;article)</span><br><span class="line"></span><br><span class="line"><span class="comment">//原生sql统计article表的数量</span></span><br><span class="line"><span class="keyword">var</span> count <span class="type">int64</span></span><br><span class="line">result = l.svcCtx.DB.Raw(<span class="string">&quot;SELECT COUNT(*) FROM article&quot;</span>).Scan(&amp;count)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>go</tag>
-        <tag>gorm</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>flask与fastAPI巩固</title>
-    <url>/2026/06/10/flask%E4%B8%8EfastAPI%E5%B7%A9%E5%9B%BA/</url>
-    <content><![CDATA[<h1>异步</h1>
-<h2 id="并发模型对比">并发模型对比</h2>
-<div class="table-container"><table>
-<thead>
-<tr>
-<th style="text-align:left">框架</th>
-<th style="text-align:left">并发方式</th>
-<th style="text-align:left">原理</th>
-<th style="text-align:left">适合场景</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left"><strong>Flask</strong></td>
-<td style="text-align:left">多线程/多进程</td>
-<td style="text-align:left">每个请求新建线程</td>
-<td style="text-align:left">CPU密集型、阻塞IO</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>FastAPI</strong></td>
-<td style="text-align:left">异步事件循环（单线程）</td>
-<td style="text-align:left">await 切换任务</td>
-<td style="text-align:left">高并发IO操作</td>
-</tr>
-</tbody>
-</table></div>
-<p>flask实现并发大概流程：<br>
-假如app.py集成了路由，然后路由下定义了业务逻辑函数，那么当多个请求到来时，各个请求互不影响，app.py会为各个请求创建线程，每个线程各自执行。所以假如业务逻辑函数实现需要3秒，当三个请求同时来到时，总处理时间也是3秒。</p>
-<p>对于高并发以及实时场景，更主流的框架是faskAPI，后面简称fast。所以我重点学习fast</p>
-<p><a href="http://xn--app-y28dq71iey5d.py">下面是app.py</a></p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> fastapi <span class="keyword">import</span> FastAPI</span><br><span class="line"><span class="keyword">import</span> asyncio</span><br><span class="line"></span><br><span class="line">app = FastAPI()</span><br><span class="line"></span><br><span class="line"><span class="meta">@app.get(<span class="params"><span class="string">&#x27;/sleep&#x27;</span></span>)</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">sleep</span>():</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;任务开始&quot;</span>)</span><br><span class="line">    <span class="keyword">await</span> asyncio.sleep(<span class="number">3</span>)  <span class="comment"># 模拟IO等待</span></span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;任务结束&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&#x27;ok&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&#x27;__main__&#x27;</span>:</span><br><span class="line">    <span class="keyword">import</span> uvicorn  //要用uvicorn启动fast项目，但是官方推荐在命令行用   						//uvicorn app:app --reload 启动</span><br><span class="line">    uvicorn.run(app, host=<span class="string">&quot;127.0.0.1&quot;</span>, port=<span class="number">8000</span>)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>下面是test_fastapi_client.py，用于模拟用户请求</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">import</span> asyncio</span><br><span class="line"><span class="keyword">import</span> time</span><br><span class="line"><span class="keyword">import</span> httpx//支持异步的客户端，与asyncio.gather配合来同时发请求</span><br><span class="line"></span><br><span class="line">URL = <span class="string">&quot;http://127.0.0.1:8000/sleep&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">fetch</span>(<span class="params">client, request_id</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;异步发起 GET 请求并打印耗时&quot;&quot;&quot;</span></span><br><span class="line">    start_time = time.time()</span><br><span class="line">    response = <span class="keyword">await</span> client.get(URL)</span><br><span class="line">    end_time = time.time()</span><br><span class="line"></span><br><span class="line">    <span class="built_in">print</span>(<span class="string">f&quot;[请求 <span class="subst">&#123;request_id&#125;</span>] 状态码: <span class="subst">&#123;response.status_code&#125;</span>, &quot;</span></span><br><span class="line">          <span class="string">f&quot;响应内容: <span class="subst">&#123;response.text&#125;</span>, &quot;</span></span><br><span class="line">          <span class="string">f&quot;耗时: <span class="subst">&#123;end_time - start_time:<span class="number">.2</span>f&#125;</span>秒&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">main</span>():</span><br><span class="line">    <span class="comment"># 使用 httpx.AsyncClient 保持长连接，提升并发性能</span></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">with</span> httpx.AsyncClient() <span class="keyword">as</span> client:</span><br><span class="line">        tasks = []</span><br><span class="line">        total_start = time.time()</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 创建 3 个并发任务</span></span><br><span class="line">        <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">1</span>, <span class="number">4</span>):</span><br><span class="line">            tasks.append(fetch(client, i))</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 使用 gather 并发执行所有任务</span></span><br><span class="line">        <span class="keyword">await</span> asyncio.gather(*tasks)</span><br><span class="line"></span><br><span class="line">        total_end = time.time()</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">&quot;-&quot;</span> * <span class="number">40</span>)</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;总耗时: <span class="subst">&#123;total_end - total_start:<span class="number">.2</span>f&#125;</span>秒&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&quot;__main__&quot;</span>:</span><br><span class="line">    asyncio.run(main())</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>运行后终端打印分别如下：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610201556890.png"  alt="image-20260610201556812"><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610201610304.png"  alt="image-20260610201610262"></p>
-<p>为什么是2，1，3呢？因为逻辑是先创建任务（把任务加到人物列表中），然后并发执行，执行先后顺序多少会有细微不同（随机情况）</p>
-<h2 id="为什么要用httpx-AsyncClient-保持长连接">为什么要用httpx.AsyncClient 保持长连接</h2>
-<p>这里涉及到通信问题。首先要说明flask和fast都是用的http协议通信。</p>
-<p>在使用普通的同步 HTTP 客户端（如 <code>requests</code>）时，每次发起请求都会经历：<strong>建立 TCP 连接 -&gt; 发送数据 -&gt; 接收数据 -&gt; 关闭连接</strong>。如果并发发 3 个请求，就会重复这个过程 3 次。</p>
-<p>而在 FastAPI 的异步世界中，我们使用 <code>httpx.AsyncClient</code> 作为上下文管理器（<code>async with httpx.AsyncClient() as client:</code>），起到连接复用的功能：它在后台维持底层的 TCP 连接不中断。当连续发出多个请求时，它会直接复用已经建立好的通道，省去了反复握手、建立连接的开销。</p>
-<p>fast这个异步模型，基于事件循环来工作。当遇到await操作时，当前协程会主动让出事件循环的控制权，使其立马去处理其它的http请求，等await操作完成了再回来继续执行下一步。这里可以理解为主厨同时炒多个菜，然后到处走动</p>
-<p>注意点：</p>
-<p>虽然这里例子中fast用的是http协议，但是它也原生支持websocket协议，用于实时通话等场景：</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="meta">@app.websocket(<span class="params"><span class="string">&quot;/ws&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">websocket_endpoint</span>(<span class="params">websocket: WebSocket</span>):</span><br><span class="line">    <span class="keyword">await</span> websocket.accept()</span><br><span class="line">    <span class="keyword">while</span> <span class="literal">True</span>:</span><br><span class="line">        data = <span class="keyword">await</span> websocket.receive_text()</span><br><span class="line">        <span class="keyword">await</span> websocket.send_text(<span class="string">f&quot;Message text was: <span class="subst">&#123;data&#125;</span>&quot;</span>)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>fast有个优点就是可以自动生成接口文档，假如项目运行在localhost:9999，那么localhost:9999/doc就是文档界面。</p>
-<h1>TCP协议</h1>
-<p>这就是著名的三次握手、四次挥手协议</p>
-<p>我们可以把它想象成两个人（客户端 A 和服务器 B）在嘈杂的环境中打电话：</p>
-<ul>
-<li><strong>第一次握手（A -&gt; B）：</strong> A 拨通电话说：“喂，你能听到我说话吗？”（这在技术上叫发送 <code>SYN</code> 报文，表示请求建立连接）。</li>
-<li><strong>第二次握手（B -&gt; A）：</strong> B 听到了，回复道：“我能听到你说话！那你能听到我说话吗？”（技术上叫返回 <code>SYN + ACK</code>，表示同意并反问确认）。</li>
-<li><strong>第三次握手（A -&gt; B）：</strong> A 回答道：“我也能听到你说话！”（技术上叫发送 <code>ACK</code>，表示最终确认）。</li>
-</ul>
-<p>既然有开始，就有结束。当数据传输完毕，不需要再聊的时候，就需要断开连接。因为 TCP 是双向的（既能发又能收），所以关闭连接比建立连接多了一步，被称为<strong>四次挥手</strong>：</p>
-<ul>
-<li>A 说：“我说完了。”（FIN）</li>
-<li>B 回：“好的，我知道了。”（ACK）</li>
-<li>B 接着说：“我也说完了。”（FIN）</li>
-<li>A 回：“好的，那就挂了吧。”（ACK）</li>
-</ul>
-<h2 id="协议套娃">协议套娃</h2>
-<p>TCP协议是HTTP协议和Websocket协议的底层协议。这里联系到协议套娃：</p>
-<p>在计算机里，当你通过浏览器访问一个网页时，数据是这样一层层往下传的：</p>
-<ul>
-<li><strong>应用层 (HTTP)：</strong> 浏览器说：“我要请求 <code>/sleep</code> 接口！”（写好信件内容）</li>
-<li><strong>传输层 (TCP)：</strong> 操作系统接过信件，把它塞进信封，贴上收发件人地址，并准备发起“三次握手”确认通道。（安排物流运输）</li>
-<li><strong>网络层 (IP)：</strong> 邮政局看着信封上的地址，决定这封信要经过哪几个城市的转运中心才能到达对方电脑。（规划跨城市运输路线）</li>
-<li><strong>物理/链路层 (网线/Wi-Fi)：</strong> 最终变成电信号或无线电波，通过网线和路由器发送出去。（货车开上高速公路）</li>
-</ul>
-<p>当数据到达服务器时，再反过来一层层拆开（解封装），最后把 HTTP 的内容交给 FastAPI 或 Flask 处理。</p>
-<h1>ORM（对象关系映射）</h1>
-<p>对于fast,官方给的orm是sqlalchemy（之前有过学习），今天学习Tortoise,受Djiango启发。</p>
-<h3 id="fast的ORM操作，主要参考">fast的ORM操作，主要参考</h3>
-<h4 id="1、创建模型">1、创建模型</h4>
-<p>以选课系统为例：创建个模型类文件 <a href="http://models.py">models.py</a>，每个类对应一张表</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment">#导入tortoise</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">from</span> tortoise.models <span class="keyword">import</span> Model</span><br><span class="line"><span class="keyword">from</span> tortoise <span class="keyword">import</span> fields</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#创建班级类</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Clas</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;班级名称&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#创建老师类</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Teacher</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="built_in">id</span> = fields.IntField(pk=<span class="literal">True</span>)</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;姓名&#x27;</span>)</span><br><span class="line">    tno = fields.IntField(description=<span class="string">&#x27;账号&#x27;</span>)</span><br><span class="line">    pwd = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;密码&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#课程表</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Course</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="built_in">id</span> = fields.IntField(pk=<span class="literal">True</span>)</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;课程名&#x27;</span>)</span><br><span class="line">    teacher = fields.ForeignKeyField(<span class="string">&#x27;models.Teacher&#x27;</span>, related_name=<span class="string">&#x27;courses&#x27;</span>, description=<span class="string">&#x27;课程讲师&#x27;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">#创建学生类</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Student</span>(<span class="title class_ inherited__">Model</span>):</span><br><span class="line">    <span class="built_in">id</span> = fields.IntField(pk=<span class="literal">True</span>)</span><br><span class="line">    sno = fields.IntField(description=<span class="string">&#x27;学号&#x27;</span>)</span><br><span class="line">    <span class="comment">#description 在接口文档有个显示</span></span><br><span class="line">    pwd = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;密码&#x27;</span>)</span><br><span class="line">    name = fields.CharField(max_length=<span class="number">255</span>, description=<span class="string">&#x27;姓名&#x27;</span>)</span><br><span class="line">    <span class="comment"># 一对多，反向查询时使用related_name</span></span><br><span class="line">    clas = fields.ForeignKeyField(<span class="string">&#x27;models.Clas&#x27;</span>, related_name=<span class="string">&#x27;students&#x27;</span>)</span><br><span class="line">    <span class="comment"># 多对多</span></span><br><span class="line">    courses = fields.ManyToManyField(<span class="string">&#x27;models.Course&#x27;</span>, related_name=<span class="string">&#x27;students&#x27;</span>,description=<span class="string">&#x27;学生选课表&#x27;</span>)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<h4 id="2、创建数据库连接配置文件">2、创建数据库连接配置文件</h4>
-<p><a href="http://xn--settings-8q7m267h.py">创建settings.py</a> 配置文件</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">TORTOISE_ORM = &#123;</span><br><span class="line">    <span class="string">&#x27;connections&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;default&#x27;</span>: &#123;</span><br><span class="line">            <span class="comment"># &#x27;engine&#x27;: &#x27;tortoise.backends.asyncpg&#x27;,  PostgreSQL</span></span><br><span class="line">            <span class="string">&#x27;engine&#x27;</span>: <span class="string">&#x27;tortoise.backends.mysql&#x27;</span>,  <span class="comment"># MySQL or Mariadb</span></span><br><span class="line">            <span class="string">&#x27;credentials&#x27;</span>: &#123;</span><br><span class="line">                <span class="string">&#x27;host&#x27;</span>: <span class="string">&#x27;10.10.0.52&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;port&#x27;</span>: <span class="string">&#x27;3306&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;user&#x27;</span>: <span class="string">&#x27;root&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;password&#x27;</span>: <span class="string">&#x27;Jingxxxxxxxx&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;database&#x27;</span>: <span class="string">&#x27;fastapi&#x27;</span>,</span><br><span class="line">                <span class="string">&#x27;minsize&#x27;</span>: <span class="number">1</span>,</span><br><span class="line">                <span class="string">&#x27;maxsize&#x27;</span>: <span class="number">5</span>,</span><br><span class="line">                <span class="string">&#x27;charset&#x27;</span>: <span class="string">&#x27;utf8mb4&#x27;</span>,</span><br><span class="line">                <span class="string">&quot;echo&quot;</span>: <span class="literal">True</span></span><br><span class="line">            &#125;</span><br><span class="line">        &#125;,</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;apps&#x27;</span>: &#123;</span><br><span class="line">        <span class="string">&#x27;models&#x27;</span>: &#123;</span><br><span class="line">            <span class="comment">#这个models就是自己配置的models.py位置</span></span><br><span class="line"></span><br><span class="line">            <span class="string">&#x27;models&#x27;</span>: [<span class="string">&#x27;models&#x27;</span>],</span><br><span class="line">            <span class="string">&#x27;default_connection&#x27;</span>: <span class="string">&#x27;default&#x27;</span>,</span><br><span class="line"></span><br><span class="line">        &#125;</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="string">&#x27;use_tz&#x27;</span>: <span class="literal">False</span>,</span><br><span class="line">    <span class="string">&#x27;timezone&#x27;</span>: <span class="string">&#x27;Asia/Shanghai&#x27;</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<h4 id="3、启动项目">3、启动项目</h4>
-<p>app.py启动项目</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> fastapi <span class="keyword">import</span> FastAPI  <span class="comment"># FastAPI 是一个为你的 API 提供了所有功能的 Python 类。</span></span><br><span class="line"><span class="keyword">import</span> uvicorn</span><br><span class="line"><span class="keyword">from</span> tortoise.contrib.fastapi <span class="keyword">import</span> register_tortoise</span><br><span class="line"><span class="keyword">from</span> settings <span class="keyword">import</span> TORTOISE_ORM</span><br><span class="line"></span><br><span class="line"><span class="comment">#创建应用程序，app是应用程序名</span></span><br><span class="line">app = FastAPI()  <span class="comment"># 这个实例将是创建你所有 API 的主要交互对象。这个 app 同样在如下命令中被 uvicorn 所引用</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 该方法会在fastapi启动时触发，内部通过传递进去的app对象，监听服务启动和终止事件</span></span><br><span class="line"><span class="comment"># 当检测到启动事件时，会初始化Tortoise对象，如果generate_schemas为True则还会进行数据库迁移</span></span><br><span class="line"><span class="comment"># 当检测到终止事件时，会关闭连接</span></span><br><span class="line">register_tortoise(</span><br><span class="line">    app,</span><br><span class="line">    <span class="comment">#数据库配置信息</span></span><br><span class="line">    config=TORTOISE_ORM,</span><br><span class="line">    <span class="comment"># generate_schemas=True,  # 如果数据库为空，则自动生成对应表单，生产环境不要开</span></span><br><span class="line">    <span class="comment"># add_exception_handlers=True,  # 生产环境不要开，会泄露调试信息</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&#x27;__main__&#x27;</span>:</span><br><span class="line">    <span class="comment">#注意，run的第一个参数 必须是文件名:应用程序名</span></span><br><span class="line">    uvicorn.run(<span class="string">&quot;quickstart:app&quot;</span>, port=<span class="number">8080</span>,  reload=<span class="literal">True</span>, workers=<span class="number">1</span>)</span><br><span class="line"></span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>正常启动后便连接到了数据库</p>
-<h4 id="4、根据模型类创建数据库表">4、根据模型类创建数据库表</h4>
-<p>这里依靠ORM迁移工具aerich，结合tortoise异步orm框架使用。</p>
-<p>迁移工具可以理解为核心功能是生成和执行数据库迁移脚本（SQL），实现数据库的增删改（没有查，并非少打字）功能，然后异步可以理解为aerich和tortoise是高度绑定的，它们共用配置文件，当执行查询等操作时，这些I/O操作都是非阻塞的。</p>
-<p>回到操作步骤，这一步骤分多个小步骤，大概是初始化配置、然后迁移操作、回退操作（类似git）等，都是用命令实现，命令语句和大多工具的用法差不多。具体可参考原文。</p>
-<h3 id="查询功能">查询功能</h3>
-<p>在分发的路由中的路由函数中，把sql的查询语句写成查询函数：</p>
-<p>all查询：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611154900418.png"  alt="image-20260611154900364"></p>
-<p>循环打印：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611154923611.png"  alt="image-20260611154923544"></p>
-<h3 id="静态页面">静态页面</h3>
-<p>就是把查询到的信息，以你喜欢的方式，更好看的呈现在浏览器上。</p>
-<div class="code-container" code-lang="Python"><div class="codebox"><figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="comment">#导入模板的包</span></span><br><span class="line"><span class="keyword">from</span> fastapi.templating <span class="keyword">import</span> Jinja2Templates</span><br><span class="line"></span><br><span class="line"><span class="comment"># 实例化Jinja2对象，并将文件夹路径设置为以templates命名的文件夹</span></span><br><span class="line">templates = Jinja2Templates(directory=<span class="string">&quot;templates&quot;</span>)</span><br><span class="line"></span><br><span class="line">接口：</span><br><span class="line"><span class="meta">@api_student.get(<span class="params"><span class="string">&quot;/index&quot;</span></span>)</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">def</span> <span class="title function_">show_student</span>(<span class="params">request:Request</span>):</span><br><span class="line">    students = <span class="keyword">await</span> Student.<span class="built_in">all</span>()</span><br><span class="line">    <span class="keyword">return</span> templates.TemplateResponse(</span><br><span class="line">        <span class="string">&#x27;index.html&#x27;</span>, <span class="comment">#第一个参数放模板文件</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="string">&#x27;request&#x27;</span>: request,  <span class="comment"># 注意，返回模板响应时，必须有request键值对，且值为Request请求对象</span></span><br><span class="line">            <span class="string">&#x27;students&#x27;</span>:students</span><br><span class="line"></span><br><span class="line">        &#125;, <span class="comment">#context上下文对象，是个字典</span></span><br><span class="line">    )</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611154944963.png"  alt="image-20260611154944909"></p>
-<p>启动程序后，浏览器访问：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260611155001865.png"  alt="image-20260611155001817"></p>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>flask</tag>
-        <tag>fastAPI</tag>
-        <tag>python</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>gozero初学</title>
-    <url>/2026/06/20/gozero%E5%88%9D%E5%AD%A6/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>此时已经过完了go的基础语法，本来要开始学习Gin框架了，但肖佬说这个框架过时了，直接去学gozero，这是一个集成了各种工程实践的web和微服务框架。</p>
-<h1>微服务</h1>
-<p>微服务就是一种分而治之的思想，把一个紧密结合的应用解耦，各有各的数据库、接口等，各自发展。</p>
-<p>那么它和分布式有什么区别呢？一句话概括就是微服务是分布式架构的一种实现方式的突出演变，就像深度学习与机器学习的关系。</p>
-<h1>rpc和grpc</h1>
-<p>RPC（remote prduce call），是一种通信协议，<strong>让程序像调用本地函数一样，去调用另一台机器（或另一个进程）上的函数，而不需要了解底层的网络通信细节</strong>。</p>
-<p>gRPC是Google开发的一款<strong>高性能、通用的 RPC 框架</strong>，专为微服务架构设计。</p>
-<h2 id="grpc初学">grpc初学</h2>
-<p>g表示google的意思，并不是go，所以这个通信框架是多语言通用的。</p>
-<p>在go中使用grpc，首先要写一个.protoc文件，由于这个框架是为通信服务的，所以要在这个文件中写好message结构体，就像定义go结构体那样，然后还得写service，就像这样：</p>
-<div class="code-container" code-lang="Protobuf"><div class="codebox"><figure class="highlight protobuf"><table><tr><td class="code"><pre><span class="line"><span class="keyword">service </span><span class="title class_">StudentService</span>&#123;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> GetStudentInfo(Request) <span class="keyword">returns</span> (Student)</span>;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> AddStudent(Student) <span class="keyword">returns</span> (Student)</span>;   </span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> ListStudents(Empty) <span class="keyword">returns</span> (StudentList)</span>; </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>这两点是基本的，也就是写好消息和服务，然后就可以用一个命令，这个命令会调用插件protoc-gen-go和protoc-gen-go-grpc来生成.go代码，就像这样：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260624184813654.png"  alt="image-20260624184806599"></p>
-<p>第一个文件中封装的是通信的底层实现，包括http/2的通信逻辑，第二个文件中封装了结构体长什么样以及序列化代码。</p>
-<h1>初始化一个gozero项目</h1>
-<p>第一种方式：()</p>
-<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api new proj_name</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>第二：<br>
-当项目中已经有一个proj_name.api文件时，cd进项目，然后执行以下命令</p>
-<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api go --api proj_name.api --<span class="built_in">dir</span> . </span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>然后再执行go mod tidy来下载依赖，完成初始化。</p>
-<p>基本目录解析如下：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260620164828021.png"  alt="image-20260620164820908"></p>
-<p>可用命令goctl api doc --dir . --o ./doc生成doc文档</p>
-<h1>请求到返回大致流程</h1>
-<p>在.api文件中定义路由以及结构体（这个结构体和types中的写的一致）-&gt;</p>
-<p>然后这里定义的路由会被卸载handler下的routes.go中-&gt;</p>
-<p>routes.go中的handler也就是handler目录下的各个模块的某某handler.go-&gt;</p>
-<p>然后这个某某.handler.go中会用上logic目录下的函数，这个函数会写最终要return的东西</p>
-<p>当我想要新增一个接口时，只需要在.api文件中写好，然后执行那个goctl生成代码的命令，它会帮我生成从routes.go到最后的logic下函数中途中的所有代码，我只需要补充logic下那个函数的返回逻辑</p>
-<h1>分模块</h1>
-<p>在.api中，我们用@server()来统一前缀，以用来将路由们分模块。</p>
-<p>除了handler可以分模块，也可以建立一个.api目录，把proj_name.api文件分为各个模块。</p>
-<h1>MySQL的sqlx</h1>
-<p>和python中的ORM差不多，也是需要定义模型、定义连接什么的，但是感觉go中的跳转有好多，从发起请求到返回响应之间层层链接，中途有极多的文件间跳转、引用。</p>
-<p>这会导致牵一发动全身的感觉，我目前感觉很麻烦，所以不得不衍生出一个更简便的ORM框架——GORM</p>
-<h1>一些重要但容易忘的东西</h1>
-<p>主要是以Sim为关注对象的。</p>
-<p><strong>假如有一个agent服务需要调用mall服务的场景，它是个什么过程呢？</strong></p>
-<p>agent的所有服务写在svc目录下，然后agent服务调用mall服务时，由于mall服务通过proto暴露了服务接口，所以agent的svc中只需要导入mall服务的&quot;budgetmatch-sim/services/rpc/mall/<strong>client</strong>/productservice&quot;，就可以var mallClient productservice.ProductService，这样得到一个mall服务的客户端，然后就可以通过这个客户端调用mall服务的方法了，就像调用本地函数那样。</p>
-<p>然后对于每个服务自己的内部服务，例如mall服务有订单和产品两个服务，它会把这两个服务在它的main函数中注册，然后这两个service共用一个server，这个server也就是grpc Server，它占用一个端口。</p>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>go</tag>
-        <tag>gozero</tag>
-        <tag>框架</tag>
       </tags>
   </entry>
   <entry>
@@ -824,6 +739,91 @@
       </categories>
       <tags>
         <tag>go</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>gorm</title>
+    <url>/2026/06/22/gorm/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>简单来说，它是一个开发者工具，能让你用操作 Go 结构体（Struct）和对象的方式来与关系型数据库（如 MySQL、PostgreSQL、SQLite 等）进行交互，而无需编写复杂的 SQL 语句。</p>
+<p>核心思想：将数据库中的“表”映射为 Go 程序中的“结构体”，将表中的“行”映射为结构体的“实例”，将表中的“列”映射为结构体的“字段”。</p>
+<h1>安装依赖</h1>
+<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">go get -u gorm.io/gorm</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>假如是操作mysql，那么下一步是：</p>
+<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">go get -u gorm.io/driver/mysql</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>tips：gorm不是全局安装，而是项目级别的，需要在项目已有**<code>go.mod</code>**文件时才能给项目安装</p>
+<p>这里不得不的提一嘴，go的项目依赖是全局安装的，但不需要担心多个项目依赖冲突的问题，因为在全局缓存目录中，go允许一个库的多个版本同时存在。当项目编译时，go编译器只会根据go.mod去编译对应版本的库</p>
+<p>。。。懒得写了，大体流程和python那些都差不多，只是具有了一些gozero的特性而已。</p>
+<h1>查询</h1>
+<p>就像用sql语句查询特定的字段值<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260622191018448.png"  alt="image-20260622191011309"></p>
+<p>也可以执行原生SQL语句：</p>
+<p>Exec(sql) 执行一个语句，返回受影响的行数，用于 删除数据 或者修改数据</p>
+<p>Raw(sql) Scan() 用于查询数</p>
+<p>如：</p>
+<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="comment">//使用原生sql Exec修改article表中的一条数据</span></span><br><span class="line">result := l.svcCtx.DB.Exec(<span class="string">&quot;UPDATE article SET title = ? WHERE id = ?&quot;</span>, <span class="string">&quot;原生sql修改数据&quot;</span>, <span class="number">1</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment">//Raw查询article表中id=2的数据</span></span><br><span class="line">article := []gorm.Article&#123;&#125;</span><br><span class="line">l.svcCtx.DB.Raw(<span class="string">&quot;SELECT * FROM article WHERE id = ?&quot;</span>, <span class="number">2</span>).Scan(&amp;article)</span><br><span class="line"></span><br><span class="line"><span class="comment">//原生sql统计article表的数量</span></span><br><span class="line"><span class="keyword">var</span> count <span class="type">int64</span></span><br><span class="line">result = l.svcCtx.DB.Raw(<span class="string">&quot;SELECT COUNT(*) FROM article&quot;</span>).Scan(&amp;count)</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>go</tag>
+        <tag>gorm</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>gozero初学</title>
+    <url>/2026/06/20/gozero%E5%88%9D%E5%AD%A6/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>此时已经过完了go的基础语法，本来要开始学习Gin框架了，但肖佬说这个框架过时了，直接去学gozero，这是一个集成了各种工程实践的web和微服务框架。</p>
+<h1>微服务</h1>
+<p>微服务就是一种分而治之的思想，把一个紧密结合的应用解耦，各有各的数据库、接口等，各自发展。</p>
+<p>那么它和分布式有什么区别呢？一句话概括就是微服务是分布式架构的一种实现方式的突出演变，就像深度学习与机器学习的关系。</p>
+<h1>rpc和grpc</h1>
+<p>RPC（remote prduce call），是一种通信协议，<strong>让程序像调用本地函数一样，去调用另一台机器（或另一个进程）上的函数，而不需要了解底层的网络通信细节</strong>。</p>
+<p>gRPC是Google开发的一款<strong>高性能、通用的 RPC 框架</strong>，专为微服务架构设计。</p>
+<h2 id="grpc初学">grpc初学</h2>
+<p>g表示google的意思，并不是go，所以这个通信框架是多语言通用的。</p>
+<p>在go中使用grpc，首先要写一个.protoc文件，由于这个框架是为通信服务的，所以要在这个文件中写好message结构体，就像定义go结构体那样，然后还得写service，就像这样：</p>
+<div class="code-container" code-lang="Protobuf"><div class="codebox"><figure class="highlight protobuf"><table><tr><td class="code"><pre><span class="line"><span class="keyword">service </span><span class="title class_">StudentService</span>&#123;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> GetStudentInfo(Request) <span class="keyword">returns</span> (Student)</span>;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> AddStudent(Student) <span class="keyword">returns</span> (Student)</span>;   </span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> ListStudents(Empty) <span class="keyword">returns</span> (StudentList)</span>; </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>这两点是基本的，也就是写好消息和服务，然后就可以用一个命令，这个命令会调用插件protoc-gen-go和protoc-gen-go-grpc来生成.go代码，就像这样：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260624184813654.png"  alt="image-20260624184806599"></p>
+<p>第一个文件中封装的是通信的底层实现，包括http/2的通信逻辑，第二个文件中封装了结构体长什么样以及序列化代码。</p>
+<h1>初始化一个gozero项目</h1>
+<p>第一种方式：()</p>
+<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api new proj_name</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>第二：<br>
+当项目中已经有一个proj_name.api文件时，cd进项目，然后执行以下命令</p>
+<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api go --api proj_name.api --<span class="built_in">dir</span> . </span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>然后再执行go mod tidy来下载依赖，完成初始化。</p>
+<p>基本目录解析如下：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260620164828021.png"  alt="image-20260620164820908"></p>
+<p>可用命令goctl api doc --dir . --o ./doc生成doc文档</p>
+<h1>请求到返回大致流程</h1>
+<p>在.api文件中定义路由以及结构体（这个结构体和types中的写的一致）-&gt;</p>
+<p>然后这里定义的路由会被卸载handler下的routes.go中-&gt;</p>
+<p>routes.go中的handler也就是handler目录下的各个模块的某某handler.go-&gt;</p>
+<p>然后这个某某.handler.go中会用上logic目录下的函数，这个函数会写最终要return的东西</p>
+<p>当我想要新增一个接口时，只需要在.api文件中写好，然后执行那个goctl生成代码的命令，它会帮我生成从routes.go到最后的logic下函数中途中的所有代码，我只需要补充logic下那个函数的返回逻辑</p>
+<h1>分模块</h1>
+<p>在.api中，我们用@server()来统一前缀，以用来将路由们分模块。</p>
+<p>除了handler可以分模块，也可以建立一个.api目录，把proj_name.api文件分为各个模块。</p>
+<h1>MySQL的sqlx</h1>
+<p>和python中的ORM差不多，也是需要定义模型、定义连接什么的，但是感觉go中的跳转有好多，从发起请求到返回响应之间层层链接，中途有极多的文件间跳转、引用。</p>
+<p>这会导致牵一发动全身的感觉，我目前感觉很麻烦，所以不得不衍生出一个更简便的ORM框架——GORM</p>
+<h1>一些重要但容易忘的东西</h1>
+<p>主要是以Sim为关注对象的。</p>
+<p><strong>假如有一个agent服务需要调用mall服务的场景，它是个什么过程呢？</strong></p>
+<p>agent的所有服务写在svc目录下，然后agent服务调用mall服务时，由于mall服务通过proto暴露了服务接口，所以agent的svc中只需要导入mall服务的&quot;budgetmatch-sim/services/rpc/mall/<strong>client</strong>/productservice&quot;，就可以var mallClient productservice.ProductService，这样得到一个mall服务的客户端，然后就可以通过这个客户端调用mall服务的方法了，就像调用本地函数那样。</p>
+<p>然后对于每个服务自己的内部服务，例如mall服务有订单和产品两个服务，它会把这两个服务在它的main函数中注册，然后这两个service共用一个server，这个server也就是grpc Server，它占用一个端口。</p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>go</tag>
+        <tag>gozero</tag>
+        <tag>框架</tag>
       </tags>
   </entry>
   <entry>
@@ -1081,6 +1081,48 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
+    <title>vibecoding项目迭代</title>
+    <url>/2026/04/08/vibecoding%E9%A1%B9%E7%9B%AE%E8%BF%AD%E4%BB%A3/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>上创业课太无聊了，我居然点进了哔站刷视频，于是乎就看到这么个视频【小白AI编程进阶：不写一行代码，教你Vibecoding项目完美升级！】<a href="https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e%E3%80%82%E5%94%89%EF%BC%8Cvibecoding%E7%9A%84%E6%97%B6%E4%BB%A3%EF%BC%8C%E4%B8%8D%E8%B7%9F%E4%B8%8A%E5%8E%BB%E5%AD%A6%E4%B8%80%E5%AD%A6%EF%BC%8C%E8%B7%AF%E8%BE%B9%E7%9A%84%E5%A4%A7%E7%88%B7%E5%BE%85%E4%BC%9A%E9%83%BD%E6%AF%94%E6%88%91%E6%9B%B4%E4%BC%9A%E7%BC%96%E7%A8%8B%E4%BA%86%E3%80%82">https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e。唉，vibecoding的时代，不跟上去学一学，路边的大爷待会都比我更会编程了。</a></p>
+<p>我将把这个视频所传知识化为己有。</p>
+<p>懒得仔细看就直接看最后的总结图片。</p>
+<h1>小改</h1>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210329014.png"  alt="image-20260408210328987"></p>
+<p>如上图，直接截图告诉它就行，改完后看效果，不满意再改。</p>
+<h1>大改</h1>
+<h3 id="1、存档">1、存档</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210349026.png"  alt="image-20260408210348995"></p>
+<p>用如上图的方式让AI帮打包，或者用github进行版本管理。</p>
+<h3 id="2、写迭代文档PRD">2、写迭代文档PRD</h3>
+<p>找到一个厉害点的大模型，告诉它：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210410691.png"  alt="image-20260408210410652"></p>
+<p>如果有不满意的地方，截图丢回去让它改，如下图</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://gitee.com/han-fangfang/blogs_picture/raw/master/20260408201828383.png"  alt="image-20260408201828348"></p>
+<p>最终，我们应该得到了一份满意的迭代PRD</p>
+<h3 id="3、IDE内行动">3、IDE内行动</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210458951.png"  alt="image-20260408210458859"></p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210512601.png"  alt="image-20260408210512578"></p>
+<p>建立这样的文件结构，前面大模型给的迭代prd和迭代html代码就放在迭代2.0这样的目录下。</p>
+<p>然后把迭代2.0目录右击，添加到对话，就像这样：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210539600.png"  alt="image-20260408210539578"></p>
+<p>然后切换到plan模式，并：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210552887.png"  alt="image-20260408210552859"></p>
+<p>完了之后点击计划给出的build按钮，也就是开始编码</p>
+<h3 id="4、备忘">4、备忘</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210601648.png"  alt="image-20260408210601618"></p>
+<p>也就是总结一下这次迭代都干了些啥</p>
+<h1>总结图片</h1>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210611798.png"  alt="image-20260408210611675"></p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>vibecoding</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>uni-app初学</title>
     <url>/2026/04/20/uni-app%E5%88%9D%E5%AD%A6/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -1143,45 +1185,105 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
-    <title>vibecoding项目迭代</title>
-    <url>/2026/04/08/vibecoding%E9%A1%B9%E7%9B%AE%E8%BF%AD%E4%BB%A3/</url>
+    <title>三角洲复盘</title>
+    <url>/2026/11/16/%E4%B8%89%E8%A7%92%E6%B4%B2%E5%A4%8D%E7%9B%98/</url>
     <content><![CDATA[<h1>前言</h1>
-<p>上创业课太无聊了，我居然点进了哔站刷视频，于是乎就看到这么个视频【小白AI编程进阶：不写一行代码，教你Vibecoding项目完美升级！】<a href="https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e%E3%80%82%E5%94%89%EF%BC%8Cvibecoding%E7%9A%84%E6%97%B6%E4%BB%A3%EF%BC%8C%E4%B8%8D%E8%B7%9F%E4%B8%8A%E5%8E%BB%E5%AD%A6%E4%B8%80%E5%AD%A6%EF%BC%8C%E8%B7%AF%E8%BE%B9%E7%9A%84%E5%A4%A7%E7%88%B7%E5%BE%85%E4%BC%9A%E9%83%BD%E6%AF%94%E6%88%91%E6%9B%B4%E4%BC%9A%E7%BC%96%E7%A8%8B%E4%BA%86%E3%80%82">https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e。唉，vibecoding的时代，不跟上去学一学，路边的大爷待会都比我更会编程了。</a></p>
-<p>我将把这个视频所传知识化为己有。</p>
-<p>懒得仔细看就直接看最后的总结图片。</p>
-<h1>小改</h1>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210329014.png"  alt="image-20260408210328987"></p>
-<p>如上图，直接截图告诉它就行，改完后看效果，不满意再改。</p>
-<h1>大改</h1>
-<h3 id="1、存档">1、存档</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210349026.png"  alt="image-20260408210348995"></p>
-<p>用如上图的方式让AI帮打包，或者用github进行版本管理。</p>
-<h3 id="2、写迭代文档PRD">2、写迭代文档PRD</h3>
-<p>找到一个厉害点的大模型，告诉它：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210410691.png"  alt="image-20260408210410652"></p>
-<p>如果有不满意的地方，截图丢回去让它改，如下图</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://gitee.com/han-fangfang/blogs_picture/raw/master/20260408201828383.png"  alt="image-20260408201828348"></p>
-<p>最终，我们应该得到了一份满意的迭代PRD</p>
-<h3 id="3、IDE内行动">3、IDE内行动</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210458951.png"  alt="image-20260408210458859"></p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210512601.png"  alt="image-20260408210512578"></p>
-<p>建立这样的文件结构，前面大模型给的迭代prd和迭代html代码就放在迭代2.0这样的目录下。</p>
-<p>然后把迭代2.0目录右击，添加到对话，就像这样：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210539600.png"  alt="image-20260408210539578"></p>
-<p>然后切换到plan模式，并：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210552887.png"  alt="image-20260408210552859"></p>
-<p>完了之后点击计划给出的build按钮，也就是开始编码</p>
-<h3 id="4、备忘">4、备忘</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210601648.png"  alt="image-20260408210601618"></p>
-<p>也就是总结一下这次迭代都干了些啥</p>
-<h1>总结图片</h1>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210611798.png"  alt="image-20260408210611675"></p>
+<p>谁说博客只能写技术文章呢，我还要写日记，甚至是游戏复盘。</p>
+<p>世界之大，禁锢你的是什么。</p>
+<h1>思考</h1>
+<p>这个周末打了两天三角洲，感觉我的水平似乎越过了某个瓶颈，枪法依旧差不多，主要是意识有所提升。我已经能够主动去关注地图，关心人物走向，思考局势优劣，不再漫无目的的像npc一样跟着队友然后又心不在焉。</p>
+<p>这样的提示有几个原因，我的耳机变好了，所以听声辩位更强了，然后我其实有点无聊，精力没地方花，于是想着三角洲水平很久没提升了，思考了一下并打了写单三。确实单三是水平提升最快的方法。这里也映射了一个道理，当我卡在某个节点时，不妨停止进度，好好复盘思考一下，并付诸实践，知行合一，以致良知。</p>
+<p>然后说一下我玩女医时的烟的用法，不应太过执着于这个致盲效果，而重点放在隔断效果。就像昨天打完后有一队想来劝我们，我们隔着一个滑索，我大概是想丢个烟挡一挡对面的视线，但却恰好给他们封了个烟在滑索末端，刚好让他们能划过来冲我们，我们还没法架滑索，确实我的锅。其实我应该想一下，我丢这颗烟到底有没有用。不能胡乱丢烟了。说白了还是意识不到位，迄今为止已经好几次由于丢烟失误葬送局面了。</p>
+<p>然后就是怕护子的问题，就是怕那种压迫感很强的队伍，似乎一遇到他们我就变得畏畏缩缩，其实大可不必，他们水平高，但也不会加伤害加血条。该进攻就进攻，该游龙就游龙，一直蜷缩着就等死吧。</p>
 ]]></content>
       <categories>
-        <category>开发</category>
+        <category>游戏</category>
       </categories>
       <tags>
-        <tag>vibecoding</tag>
+        <tag>三角洲</tag>
+        <tag>游戏</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>做一张行测卷</title>
+    <url>/2026/06/10/%E5%81%9A%E4%B8%80%E5%BC%A0%E8%A1%8C%E6%B5%8B%E5%8D%B7/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>家里一直希望我考公， 可我总是那么抗拒。首先我考公学习上没多少天赋，即不擅长那种题型，其次我不喜欢公务员的生活，那种一考定终身的事情是不是太禁锢人了，我反而更想自由就职。</p>
+<p>但舅舅都提过几次公安网警了，查了一些资料，大概就是有些岗位也需要用到计算机技术，不至于会浪费现在所学到的技术知识。</p>
+<p>那么就做一张行测卷子试试看，到底适不适合走这条路。</p>
+<h1>网课速通</h1>
+<p>直接做题肯定是艰难又艰巨的，之前了解了下判断推理就能得出做行测还是有很多的技巧的，学了和不学差距真挺大。</p>
+<p>让我先去找一个时长少的网课看看。<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610092036040.png"  alt="image-20260610092028938"></p>
+<p>emm,上午九点，5人正在看啥意思。我寻思今天距离国考还有很长时间吧，他们要考公不应该看系统课么。难不成有情况和我一样的？那真要祝另外四个人能尽早找到自己的心之所向了。</p>
+<p>看了十几分钟，我又回来了，感觉没啥效果，因为考察的素养和高中语文有点像，然而素养这个东西像英语一样，没法速成，我还是直接去做卷子吧。</p>
+<h1>小憩</h1>
+<p>不是做完试卷了，而是手写笔没电了。那么就利用这个小憩时间写一下当前的感想。</p>
+<p>差不多用了一个小时，做了50道题，其中有大概40道是完全不会的。这也正常，关键问题是，我难以进入心流状态。</p>
+<p>先不管题目正确率的问题，我要检测自己能否学的进行测，就得测试自己是不是容易心流，可我每道题要读好几遍才能理解题意，很多东西我都看不懂。这可能有两种原因：<br>
+1、我因为不知道这个知识点导致我大脑无法思考，进入看天书状态<br>
+2、我对这类题型完全提不起兴趣，对不不敢兴趣的东西难以集中注意力</p>
+<p>不管是哪种原因，都指向了我不擅长考公的事实。</p>
+<p>然后做到选词填空的时候，我冒出一个想法。只有准确理解某个词的意思才能精准选中答案，如果我形成这么一个用词精准的思维，那么会失去一种幽默性，我整个人会变得无聊起来。因为生活中用词不准确或者瞎用其实是一种幽默性行为，我不想丧失这么一个人格趣味点。</p>
+<h1>结束</h1>
+<p>并非做完了试卷，而是做不下去了，时间走完两个小时我才做一半题目，真的举步维艰。而且也到饭点了，然后就粗略的看了看后面的题型，题型都是见过的，那种小学奥数题、图表分析题（依旧题目要看好几遍才能看懂，这种感觉就是不在状态的感觉）。</p>
+<p>索然无味。</p>
+<h1>总结</h1>
+<p>没必要去批改了，也没必要去深挖做题目做的不顺利的原因。总之能很明确的发掘到，我对考公不感兴趣，甚至有点抗拒。</p>
+]]></content>
+      <categories>
+        <category>学习</category>
+      </categories>
+      <tags>
+        <tag>考公</tag>
+        <tag>行测</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>元石科技Agent开发面经</title>
+    <url>/2026/08/11/%E5%85%83%E7%9F%B3%E7%A7%91%E6%8A%80Agent%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>这也是一家小公司，但是规模感觉比深澜智远大一点点，因为有自己的模型，创立时间也长一点。</p>
+<p>面试也是零八股，问项目+算法题</p>
+<p>问项目十多分钟，算法题十多分钟</p>
+<h1>Agent 的Manager接口如何设计的</h1>
+<p>从结构体出发，两个策略实现Manager接口，抽象出Append, History, Clear方法；并在消息传递时深拷贝；在每次写入消息时刷新TTL</p>
+<h1>Clear 是什么场景下要用到</h1>
+<p>用户购买结束删除，防止占用空间；想买别的</p>
+<h1>上下文窗口如何处理</h1>
+<p>滑动窗口，还有其它方法比如摘要压缩</p>
+<h1>LLM能调用工具、MCP吗？</h1>
+<p>可以，react循环时自主调用</p>
+<h1>工具的返回结果存在哪里？历史会话中？</h1>
+<p>（我不知道）在session中，session是个结构体，里面存工具返回结果以及其它状态</p>
+<p>（这里回答的很乱，我自己都没法说成闭环）</p>
+<p>（中途还在某句话中问了是我自己开发的吗）<br>
+<strong>正确答案</strong>：<br>
+当用户在一个有历史聊天的对话中发新消息时，关注history、session、Message：</p>
+<p>创建该轮问答的请求session、Message。首先把history加载进Message，history中存储的是原始的问答记录，LLM 看到的是Message；然后发起当前轮的工具调用，然后工具调用返回结果加入Message，供LLM进行下一步决策，同时也拷贝一份到session中，因为session要记录格式化的工具调用记录及返回结果，然后由assemble函数来根据session组装最终推荐结果（保证前端推荐卡片数据来源真实，防LLM编造）。然后LLM最终也会给出他的推荐理由，这一点写入前端推荐卡片的理由栏。最后该轮session、Message销毁，历史记录保留。</p>
+<h1>你对claude、codex的底层架构有了解吗</h1>
+<p>没有</p>
+<h1>你平时编码是哪种语言</h1>
+<p>我说我现在学的go，之前学过python，写的第二个项目</p>
+<p>（估计不想管我第二个项目）</p>
+<p>（然后让我用熟悉的语言写算法题）</p>
+<h1>求字符串数组的最长公共前缀</h1>
+<p>他说用暴力就行，我听了以为是一道很简单的题，实际上看着也很简单</p>
+<p>但我被他盯着码贼不自然，脑子半天都是宕机的，无法冷静思考</p>
+<p>也并不是简单到嵌套几层for循环就能做的，需要也需要好好思考一下的</p>
+<p><strong>我应该先想好思路，然后按照思路去码的</strong>，我上手就码导致思路很乱，然后码了又删，恶性循环让我更乱了</p>
+<h1>大概十分钟后我也没写出任何步骤，就让我等消息了</h1>
+<p>问了下佬们，说是g了</p>
+<h1>总结</h1>
+<p>最大的败笔应该就是这么简单的算法题没写出来：</p>
+<p>一方面是紧张了，没冷静思考</p>
+<p>另一方面是编码能力不足，得多写写</p>
+]]></content>
+      <categories>
+        <category>实习</category>
+      </categories>
+      <tags>
+        <tag>面经</tag>
       </tags>
   </entry>
   <entry>
@@ -1267,85 +1369,54 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
-    <title>做一张行测卷</title>
-    <url>/2026/06/10/%E5%81%9A%E4%B8%80%E5%BC%A0%E8%A1%8C%E6%B5%8B%E5%8D%B7/</url>
+    <title>八股探索</title>
+    <url>/2026/07/03/%E5%85%AB%E8%82%A1%E6%8E%A2%E7%B4%A2/</url>
     <content><![CDATA[<h1>前言</h1>
-<p>家里一直希望我考公， 可我总是那么抗拒。首先我考公学习上没多少天赋，即不擅长那种题型，其次我不喜欢公务员的生活，那种一考定终身的事情是不是太禁锢人了，我反而更想自由就职。</p>
-<p>但舅舅都提过几次公安网警了，查了一些资料，大概就是有些岗位也需要用到计算机技术，不至于会浪费现在所学到的技术知识。</p>
-<p>那么就做一张行测卷子试试看，到底适不适合走这条路。</p>
-<h1>网课速通</h1>
-<p>直接做题肯定是艰难又艰巨的，之前了解了下判断推理就能得出做行测还是有很多的技巧的，学了和不学差距真挺大。</p>
-<p>让我先去找一个时长少的网课看看。<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610092036040.png"  alt="image-20260610092028938"></p>
-<p>emm,上午九点，5人正在看啥意思。我寻思今天距离国考还有很长时间吧，他们要考公不应该看系统课么。难不成有情况和我一样的？那真要祝另外四个人能尽早找到自己的心之所向了。</p>
-<p>看了十几分钟，我又回来了，感觉没啥效果，因为考察的素养和高中语文有点像，然而素养这个东西像英语一样，没法速成，我还是直接去做卷子吧。</p>
-<h1>小憩</h1>
-<p>不是做完试卷了，而是手写笔没电了。那么就利用这个小憩时间写一下当前的感想。</p>
-<p>差不多用了一个小时，做了50道题，其中有大概40道是完全不会的。这也正常，关键问题是，我难以进入心流状态。</p>
-<p>先不管题目正确率的问题，我要检测自己能否学的进行测，就得测试自己是不是容易心流，可我每道题要读好几遍才能理解题意，很多东西我都看不懂。这可能有两种原因：<br>
-1、我因为不知道这个知识点导致我大脑无法思考，进入看天书状态<br>
-2、我对这类题型完全提不起兴趣，对不不敢兴趣的东西难以集中注意力</p>
-<p>不管是哪种原因，都指向了我不擅长考公的事实。</p>
-<p>然后做到选词填空的时候，我冒出一个想法。只有准确理解某个词的意思才能精准选中答案，如果我形成这么一个用词精准的思维，那么会失去一种幽默性，我整个人会变得无聊起来。因为生活中用词不准确或者瞎用其实是一种幽默性行为，我不想丧失这么一个人格趣味点。</p>
-<h1>结束</h1>
-<p>并非做完了试卷，而是做不下去了，时间走完两个小时我才做一半题目，真的举步维艰。而且也到饭点了，然后就粗略的看了看后面的题型，题型都是见过的，那种小学奥数题、图表分析题（依旧题目要看好几遍才能看懂，这种感觉就是不在状态的感觉）。</p>
-<p>索然无味。</p>
-<h1>总结</h1>
-<p>没必要去批改了，也没必要去深挖做题目做的不顺利的原因。总之能很明确的发掘到，我对考公不感兴趣，甚至有点抗拒。</p>
+<p>由于误打误撞收到一份面试邀请，可是我才学不到半个月的golang，真的能通过一个中厂golang后端开发岗的面试吗？首先我学的时间短，其次我没背八股，然后我还没刷力扣算法题，而且go的项目一个都没有，这些事实都指向了这场面试我将被拷打。</p>
+<p>但是肖佬说面试就是看运气，要我赶紧准备八股。我想想，也许面试官会偏向于招培养型人才，潜力型人才，那也许能碰碰运气咯。而且也能涨涨经验。</p>
+<h1>goroutine如何防止脏写</h1>
+<p>脏写也就是当我两个协程都同时给n++时，n可能只加1</p>
+<p>方法有很多种：</p>
+<p>加Mutex互斥锁：这里就尽量把少的会发生冲突的操作加入锁内，比如网络请求啥的这种协程自己的事情就没必要加入了；</p>
+<p>读多写少的情况加RWMutex读写锁：因为它允许读共享，但Mutex锁住了，就啥都只能单独进行；</p>
+<p>转换操作为原子操作：也就是把n++写成更高级的，更繁琐的代码，那代码中的函数或者实例会强制把某种操作改为原子操作。</p>
+<p>tips: channel阻塞如果发生在main协程中，就会发生死锁。</p>
+<h1>make和new有什么区别</h1>
+<p>new是分配内存的，make是初始化的。</p>
+<p>拿 map举例，m := new(map[string]int)，只是在内存中开辟了一个空间给m，且m被当作是零值，这里的m = nil，然而给map赋值时，是需要map有哈希表的，此时m仅仅只有个空值nil以及在内存中的地址，其它啥也没有，所以不能被赋值；</p>
+<p>但是用m := make(map[string]int)时，m就被make初始化好了，不仅仅是被分配了内存，还初始化了哈希表啥的基层建筑，就能被赋值。</p>
+<p>这里注意make一般用于slice、map、chan的初始化。</p>
+<h1>slice踩坑</h1>
+<p>首先，不能把slice理解为数组，而是数组是slice的底层数组，实际上的slcie是一个结构体:</p>
+ <div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="keyword">type</span> slice <span class="keyword">struct</span> &#123;</span><br><span class="line">    ptr unsafe.Pointer <span class="comment">// 指向底层数组的指针</span></span><br><span class="line">    <span class="built_in">len</span> <span class="type">int</span></span><br><span class="line">    <span class="built_in">cap</span> <span class="type">int</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>ptr指针指向底层数组，所以假如s := []int{1，2，3}，那么s = s.ptr  = &amp;s[0]（切片中第一个元素的地址），然后slice和它底层的数组是内存中两个不同的东西，并不是底层数组是slice的一部分，而是slice的指针可以指向数组的地址。</p>
+<p><strong>扩容</strong>：当预留的内存空间不够用时，会重新申请一块更大的内存空间并把原数据拷贝过来，原来的内存空间会被GC回收。扩容大小一般是扩容为原来的2倍或者1.25倍</p>
+<h3 id="关于母子切片的内存关系">关于母子切片的内存关系</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260704112921625.png"  alt="image-20260704112914510"></p>
+<p>也就是母子切片共享底层数组，修改其中一个也会影响另一个，但是当子切片append到超出了母切片预留的内存空间，那么它俩就会剥离，不再有关系。</p>
+<h3 id="函数传参方式对于切片的修改">函数传参方式对于切片的修改</h3>
+<p>如果给函数传参传的时slice而不是*slice，那么修改底层数组是可以全局生效，但是修改slice的三个属性就不行，因为go中的函数传参都是值传递，也就是传的是拷贝体，不存在引用传递，然后拷贝体和本体的ptr指针指向的是同一个数组，所以修改那个底层数组就会全局生效。</p>
+<h1>GMP调度模型</h1>
+<p>线程由操作系统调度，goroutine由go Runtime的GMP模型调度。</p>
+<p>G为 goroutine,M可以理解为操作系统线程，P为逻辑处理器，它们关系为：</p>
+<p>M + P → 执行 G</p>
+<p>p的数量一般等于cpu逻辑核心数量。举例：</p>
+<p>100000 个 G<br>
+8 个 P<br>
+十几个或更多 M</p>
+<p>但此时运行的M只有8个</p>
+<h1>程序去内存找变量</h1>
+<p>要访问的内存是虚拟内存（每个程序会被分配一段逻辑连续的地址），然后虚拟内存会被映射到物理内存上</p>
+<p>程序访问变量时，CPU使用变量的虚拟地址，MMU 先查询 TLB（也就是快表，一种Cache）；如果未命中，再查页表得到物理页号，将物理页号与页内偏移组合成物理地址，最后访问物理内存（RAM）中对应的位置读取变量的值。</p>
+<h1>IO的select</h1>
+<p>Socket 是网络通信的端点，一个 TCP 连接建立在客户端 Socket 和服务端 Socket 之间。Linux 用文件描述符（fd）来标识 Socket。服务器会维护很多 Socket，每个 Socket 都有自己的 fd。<code>select</code> 可以同时监听多个 fd，当某个 fd 上有事件（如新连接到来或收到数据）时，通知程序去执行相应的 I/O 操作。I/O 本质上就是程序与外部设备（网络、磁盘等）之间的数据读写。</p>
 ]]></content>
       <categories>
-        <category>学习</category>
+        <category>开发</category>
       </categories>
       <tags>
-        <tag>考公</tag>
-        <tag>行测</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>元石科技Agent开发面经</title>
-    <url>/2026/08/11/%E5%85%83%E7%9F%B3%E7%A7%91%E6%8A%80Agent%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>这也是一家小公司，但是规模感觉比深澜智远大一点点，因为有自己的模型，创立时间也长一点。</p>
-<p>面试也是零八股，问项目+算法题</p>
-<p>问项目十多分钟，算法题十多分钟</p>
-<h1>Agent 的Manager接口如何设计的</h1>
-<p>从结构体出发，两个策略实现Manager接口，抽象出Append, History, Clear方法；并在消息传递时深拷贝；在每次写入消息时刷新TTL</p>
-<h1>Clear 是什么场景下要用到</h1>
-<p>用户购买结束删除，防止占用空间；想买别的</p>
-<h1>上下文窗口如何处理</h1>
-<p>滑动窗口，还有其它方法比如摘要压缩</p>
-<h1>LLM能调用工具、MCP吗？</h1>
-<p>可以，react循环时自主调用</p>
-<h1>工具的返回结果存在哪里？历史会话中？</h1>
-<p>（我不知道）在session中，session是个结构体，里面存工具返回结果以及其它状态</p>
-<p>（这里回答的很乱，我自己都没法说成闭环）</p>
-<p>（中途还在某句话中问了是我自己开发的吗）<br>
-<strong>正确答案</strong>：<br>
-当用户在一个有历史聊天的对话中发新消息时，关注history、session、Message：</p>
-<p>创建该轮问答的请求session、Message。首先把history加载进Message，history中存储的是原始的问答记录，LLM 看到的是Message；然后发起当前轮的工具调用，然后工具调用返回结果加入Message，供LLM进行下一步决策，同时也拷贝一份到session中，因为session要记录格式化的工具调用记录及返回结果，然后由assemble函数来根据session组装最终推荐结果（保证前端推荐卡片数据来源真实，防LLM编造）。然后LLM最终也会给出他的推荐理由，这一点写入前端推荐卡片的理由栏。最后该轮session、Message销毁，历史记录保留。</p>
-<h1>你对claude、codex的底层架构有了解吗</h1>
-<p>没有</p>
-<h1>你平时编码是哪种语言</h1>
-<p>我说我现在学的go，之前学过python，写的第二个项目</p>
-<p>（估计不想管我第二个项目）</p>
-<p>（然后让我用熟悉的语言写算法题）</p>
-<h1>求字符串数组的最长公共前缀</h1>
-<p>他说用暴力就行，我听了以为是一道很简单的题，实际上看着也很简单</p>
-<p>但我被他盯着码贼不自然，脑子半天都是宕机的，无法冷静思考</p>
-<p>也并不是简单到嵌套几层for循环就能做的，需要也需要好好思考一下的</p>
-<p><strong>我应该先想好思路，然后按照思路去码的</strong>，我上手就码导致思路很乱，然后码了又删，恶性循环让我更乱了</p>
-<h1>大概十分钟后我也没写出任何步骤，就让我等消息了</h1>
-<p>问了下佬们，说是g了</p>
-<h1>总结</h1>
-<p>最大的败笔应该就是这么简单的算法题没写出来：</p>
-<p>一方面是紧张了，没冷静思考</p>
-<p>另一方面是编码能力不足，得多写写</p>
-]]></content>
-      <categories>
-        <category>实习</category>
-      </categories>
-      <tags>
-        <tag>面经</tag>
+        <tag>go</tag>
+        <tag>八股</tag>
       </tags>
   </entry>
   <entry>
@@ -1435,57 +1506,6 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
-    <title>八股探索</title>
-    <url>/2026/07/03/%E5%85%AB%E8%82%A1%E6%8E%A2%E7%B4%A2/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>由于误打误撞收到一份面试邀请，可是我才学不到半个月的golang，真的能通过一个中厂golang后端开发岗的面试吗？首先我学的时间短，其次我没背八股，然后我还没刷力扣算法题，而且go的项目一个都没有，这些事实都指向了这场面试我将被拷打。</p>
-<p>但是肖佬说面试就是看运气，要我赶紧准备八股。我想想，也许面试官会偏向于招培养型人才，潜力型人才，那也许能碰碰运气咯。而且也能涨涨经验。</p>
-<h1>goroutine如何防止脏写</h1>
-<p>脏写也就是当我两个协程都同时给n++时，n可能只加1</p>
-<p>方法有很多种：</p>
-<p>加Mutex互斥锁：这里就尽量把少的会发生冲突的操作加入锁内，比如网络请求啥的这种协程自己的事情就没必要加入了；</p>
-<p>读多写少的情况加RWMutex读写锁：因为它允许读共享，但Mutex锁住了，就啥都只能单独进行；</p>
-<p>转换操作为原子操作：也就是把n++写成更高级的，更繁琐的代码，那代码中的函数或者实例会强制把某种操作改为原子操作。</p>
-<p>tips: channel阻塞如果发生在main协程中，就会发生死锁。</p>
-<h1>make和new有什么区别</h1>
-<p>new是分配内存的，make是初始化的。</p>
-<p>拿 map举例，m := new(map[string]int)，只是在内存中开辟了一个空间给m，且m被当作是零值，这里的m = nil，然而给map赋值时，是需要map有哈希表的，此时m仅仅只有个空值nil以及在内存中的地址，其它啥也没有，所以不能被赋值；</p>
-<p>但是用m := make(map[string]int)时，m就被make初始化好了，不仅仅是被分配了内存，还初始化了哈希表啥的基层建筑，就能被赋值。</p>
-<p>这里注意make一般用于slice、map、chan的初始化。</p>
-<h1>slice踩坑</h1>
-<p>首先，不能把slice理解为数组，而是数组是slice的底层数组，实际上的slcie是一个结构体:</p>
- <div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="keyword">type</span> slice <span class="keyword">struct</span> &#123;</span><br><span class="line">    ptr unsafe.Pointer <span class="comment">// 指向底层数组的指针</span></span><br><span class="line">    <span class="built_in">len</span> <span class="type">int</span></span><br><span class="line">    <span class="built_in">cap</span> <span class="type">int</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>ptr指针指向底层数组，所以假如s := []int{1，2，3}，那么s = s.ptr  = &amp;s[0]（切片中第一个元素的地址），然后slice和它底层的数组是内存中两个不同的东西，并不是底层数组是slice的一部分，而是slice的指针可以指向数组的地址。</p>
-<p><strong>扩容</strong>：当预留的内存空间不够用时，会重新申请一块更大的内存空间并把原数据拷贝过来，原来的内存空间会被GC回收。扩容大小一般是扩容为原来的2倍或者1.25倍</p>
-<h3 id="关于母子切片的内存关系">关于母子切片的内存关系</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260704112921625.png"  alt="image-20260704112914510"></p>
-<p>也就是母子切片共享底层数组，修改其中一个也会影响另一个，但是当子切片append到超出了母切片预留的内存空间，那么它俩就会剥离，不再有关系。</p>
-<h3 id="函数传参方式对于切片的修改">函数传参方式对于切片的修改</h3>
-<p>如果给函数传参传的时slice而不是*slice，那么修改底层数组是可以全局生效，但是修改slice的三个属性就不行，因为go中的函数传参都是值传递，也就是传的是拷贝体，不存在引用传递，然后拷贝体和本体的ptr指针指向的是同一个数组，所以修改那个底层数组就会全局生效。</p>
-<h1>GMP调度模型</h1>
-<p>线程由操作系统调度，goroutine由go Runtime的GMP模型调度。</p>
-<p>G为 goroutine,M可以理解为操作系统线程，P为逻辑处理器，它们关系为：</p>
-<p>M + P → 执行 G</p>
-<p>p的数量一般等于cpu逻辑核心数量。举例：</p>
-<p>100000 个 G<br>
-8 个 P<br>
-十几个或更多 M</p>
-<p>但此时运行的M只有8个</p>
-<h1>程序去内存找变量</h1>
-<p>要访问的内存是虚拟内存（每个程序会被分配一段逻辑连续的地址），然后虚拟内存会被映射到物理内存上</p>
-<p>程序访问变量时，CPU使用变量的虚拟地址，MMU 先查询 TLB（也就是快表，一种Cache）；如果未命中，再查页表得到物理页号，将物理页号与页内偏移组合成物理地址，最后访问物理内存（RAM）中对应的位置读取变量的值。</p>
-<h1>IO的select</h1>
-<p>Socket 是网络通信的端点，一个 TCP 连接建立在客户端 Socket 和服务端 Socket 之间。Linux 用文件描述符（fd）来标识 Socket。服务器会维护很多 Socket，每个 Socket 都有自己的 fd。<code>select</code> 可以同时监听多个 fd，当某个 fd 上有事件（如新连接到来或收到数据）时，通知程序去执行相应的 I/O 操作。I/O 本质上就是程序与外部设备（网络、磁盘等）之间的数据读写。</p>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>go</tag>
-        <tag>八股</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>关于效率</title>
     <url>/2026/07/08/%E5%85%B3%E4%BA%8E%E6%95%88%E7%8E%87/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -1514,6 +1534,31 @@ redis(ACID处理非常简单)<br>
       <categories>
         <category>杂谈</category>
       </categories>
+  </entry>
+  <entry>
+    <title>力扣一百题</title>
+    <url>/2026/07/23/%E5%8A%9B%E6%89%A3%E4%B8%80%E7%99%BE%E9%A2%98/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>兜兜转转，还是离不开写算法题的命运，新生赛那会刷了那么多算法题，只希望功力不要完全散尽。我想我还是比较有天赋的，毕竟是新生赛第八（不犯贱的话起码前五了），现在开始这一百题征程吧。</p>
+<h1>哈希</h1>
+<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> p, ok := hashTable[q]; ok &#123;</span><br><span class="line">        &#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>这里运用判断哈希表中是否存在某个键为q的时间复杂度是O（1），并把值赋值给p，然后执行ok语句。<br>
+可以用在查找补数等场景中。</p>
+<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> _, str := <span class="keyword">range</span> strs&#123;</span><br><span class="line">        s := []<span class="type">byte</span>(str)</span><br><span class="line">        sort.Slice(s, <span class="function"><span class="keyword">func</span><span class="params">(i, j <span class="type">int</span>)</span></span> <span class="type">bool</span> &#123;<span class="keyword">return</span> s[i] &lt; s[j]&#125;)</span><br><span class="line">    &#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>这段代码可以给str按ascii大小排序，例如把“eat”排序为“aet”，排序复杂度是nlogn（n为len(s)）</p>
+<h1>双指针</h1>
+<p>一般是一个左一个右，我们优先移动右边（外层循环）的，然后在内层循环中判断不符合条件的情况，进行左指针移动</p>
+<h1>滑动窗口</h1>
+<p>就是双指针的一种运用，维护一个窗口，然后围绕这个窗口去思考即可</p>
+<h1>动态规划入门</h1>
+<p>入门动态规划我感觉得从一个思考点入手，也就是要用一个f(i)来维持当前循环到第i个时的最优状态（例如当最优状态是nums[i]结尾时，最优状态为f(i)），然后用状态转移方程来更新状态（做取舍）</p>
+]]></content>
+      <categories>
+        <category>就业</category>
+      </categories>
+      <tags>
+        <tag>算法</tag>
+      </tags>
   </entry>
   <entry>
     <title>华顺信安-go后端-一面</title>
@@ -1628,79 +1673,6 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
-    <title>力扣一百题</title>
-    <url>/2026/07/23/%E5%8A%9B%E6%89%A3%E4%B8%80%E7%99%BE%E9%A2%98/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>兜兜转转，还是离不开写算法题的命运，新生赛那会刷了那么多算法题，只希望功力不要完全散尽。我想我还是比较有天赋的，毕竟是新生赛第八（不犯贱的话起码前五了），现在开始这一百题征程吧。</p>
-<h1>哈希</h1>
-<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="keyword">if</span> p, ok := hashTable[q]; ok &#123;</span><br><span class="line">        &#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>这里运用判断哈希表中是否存在某个键为q的时间复杂度是O（1），并把值赋值给p，然后执行ok语句。<br>
-可以用在查找补数等场景中。</p>
-<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span> _, str := <span class="keyword">range</span> strs&#123;</span><br><span class="line">        s := []<span class="type">byte</span>(str)</span><br><span class="line">        sort.Slice(s, <span class="function"><span class="keyword">func</span><span class="params">(i, j <span class="type">int</span>)</span></span> <span class="type">bool</span> &#123;<span class="keyword">return</span> s[i] &lt; s[j]&#125;)</span><br><span class="line">    &#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>这段代码可以给str按ascii大小排序，例如把“eat”排序为“aet”，排序复杂度是nlogn（n为len(s)）</p>
-<h1>双指针</h1>
-<p>一般是一个左一个右，我们优先移动右边（外层循环）的，然后在内层循环中判断不符合条件的情况，进行左指针移动</p>
-<h1>滑动窗口</h1>
-<p>就是双指针的一种运用，维护一个窗口，然后围绕这个窗口去思考即可</p>
-<h1>动态规划入门</h1>
-<p>入门动态规划我感觉得从一个思考点入手，也就是要用一个f(i)来维持当前循环到第i个时的最优状态（例如当最优状态是nums[i]结尾时，最优状态为f(i)），然后用状态转移方程来更新状态（做取舍）</p>
-]]></content>
-      <categories>
-        <category>就业</category>
-      </categories>
-      <tags>
-        <tag>算法</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>实习记</title>
-    <url>/2026/11/13/%E5%AE%9E%E4%B9%A0%E8%AE%B0/</url>
-    <content><![CDATA[<p>修bug的过程中会接触到一些接口，我不会完全了解清楚，但为防止完全忘了，还是记录下。</p>
-<h1>bug记</h1>
-<p>流水明细相关的接口，修了一个星期的这方面的bug，大部分都是crud，加个字段啥的。</p>
-<p>然后记忆深刻的一个点就是：调账引起的消费确实服务信息的解决，用到了架构思维：</p>
-<p>这里缺服务，那要怎么补这个字段：</p>
-<h4 id="两种补法：写入时补-vs-查询时补">两种补法：写入时补 vs 查询时补</h4>
-<p>一笔资金流水落库之后就固定了。要让它显示服务名，有两个时机可以选：</p>
-<p><strong>方案一：写入时补（落库方案）</strong> 在调账流水写进 <code>account_fund_ledger</code> 那一刻，就把服务名算好、存进 <code>product_name</code> 列。以后每次查询直接读，不用额外计算。</p>
-<ul>
-<li>缺点：只对“以后新产生的调账”有效，历史上已经写进去的空值行，得专门跑一遍数据修正才能补上——而你们的规范里明确“不主动修改既有用户数据”。</li>
-</ul>
-<p><strong>方案二：查询侧回填（当时拍板的方案）</strong> 数据库里调账行保持原样（<code>product_name</code> 依然是空的），<strong>不动存量数据</strong>。改的是查询接口：用户打开收支明细页、后端查流水的时候，代码里多做一步——发现这一行是调账行，就顺着它的批次号去找对应的调账明细，把涉及的服务名“补”到返回结果里再给前端。数据本身没变，只是返回给页面时看起来填上了。</p>
-<p>“回填”这个词就是这个意思：<strong>数据本来是空的，在返回给用户看的最后一步临时补上</strong>，补的动作发生在“查询侧”（查询接口的代码里），而不是改数据库。</p>
-<h4 id="“按模型拆行”又是什么">“按模型拆行”又是什么</h4>
-<p>一笔调账往往涉及多个模型（比如 10 月账单里 A 模型多收了 100 元、B 模型多收了 50 元，合并成一笔补收）。如果只补服务名，一行上会出现两个服务名，没法展示。所以配套的做法是：查询时把这一笔调账<strong>按模型拆成多行显示</strong>——A 模型一行、服务名写 A，B 模型一行、服务名写 B——每一行的金额就是该模型对应的调账金额。</p>
-<h4 id="一句话总结">一句话总结</h4>
-<p>“查询侧回填服务名” = <strong>不改数据库里的历史数据，在查询接口返回结果时，临时把调账行缺的服务名补上（并把一笔调账按模型拆成多行），让页面上每一行都有服务可显示。</strong></p>
-<p>好处是不碰存量数据、对旧调账立即生效；代价是每次查询都要多做一点计算，而且数据库里的流水行本身仍然是空的——这是展示层的补救，不是数据层的修正。</p>
-<p>另外说明一下：我上一轮核对过当前 <code>preview</code> 分支的代码，这个方案在收支明细这条查询路径里还没有实现，属于当时讨论定下的口径。</p>
-<h1>探索记</h1>
-<p>这部分主要写我没任务时对项目的一些探索，希望能摸索到一些没学到并且很有用的知识。</p>
-<h4 id="导出数据接口">导出数据接口</h4>
-<p>这里先讲主链路，也就是通用导出接口，大概流程是：</p>
-<p>**创建任务：**身份校验、文件类型校验、预估行数（查库）、往导出记录表写一行status=pending的记录、扔进内存队列</p>
-<p>**后台执行：**不是每次开一个 goroutine，而是启动时就建好一个固定数量的 goroutine（worker）池 + channel 队列；</p>
-<p>这里要细说：channel中一有任务就会唤起一个worker去执行（channel自带锁保证只有一个worker能得到消息），其它worker依旧阻塞，如果往 channel 塞任务时如果缓冲已满，会起一个临时 goroutine 阻塞等待塞进去，保证任务不丢。<br>
-还有俩兜底机制（针对实例崩溃的情况）：启动时恢复超过 5 分钟卡在 generating 的崩溃遗留任务、每 30 秒扫描漏掉的 pending，原子把pending更新为generating（这里原子的原因是实例A先拿到行锁，再检查状态，再改，期间其它实例被锁隔离）</p>
-<p>**分片（仅消费流水）：**数据太大时拆成多个文件，每个分片上传 OSS 后会额外建一条 <code>role=part</code> 的子记录；全部完成后父记录异步打包：从 OSS 流式拉回所有分片、压成一个 zip、再传 OSS</p>
-<p>**查询/下载：**查导出记录表，里面记录了OSS给的url下载链接</p>
-<h4 id="架构设计">架构设计</h4>
-<p>今天想提升下自己的架构设计能力，于是我了解了下计费系统的架构，从架构图来看这个系统确实很简单：</p>
-<p>由于计费系统是单体架构，有个核心功能：计费。于是从计费的主链路入手（从上游-&gt;数据源-&gt;接入层-&gt;业务模块层-&gt;存储层），作为骨架。然后其它的业务功能加在业务模块层即可。</p>
-<p>此时，已经有了核心链路的全局视图，再把异步调度的任务写旁边，一些技术组件补全、横切关注点（就是几乎每个业务模块都要做的事，但是与业务规则无关）补全。</p>
-<p>然后架构设计上是有些原则的，比如依赖方向是容易变的依赖不容易变的、领域规则不入编排流程等。就是一些边界问题</p>
-<h4 id="分布式锁">分布式锁</h4>
-<p>这个支付服务是多副本部署的，但不能重复工作所以对于一个任务为保证单副本执行，使用了redis的SETNX+TTL实现分布式锁。</p>
-<p>每个副本定时任务轮询redis（每次往redis写key（lieader标识）和value（自己的实例ID），不存在才写成功），确认此时是否有leader，一时刻内只能有leader占有锁，并且leader需要主动给自己续占锁时长。如果leader崩溃，由于TTL自动过期，其它副本可以继续抢锁执行任务。</p>
-]]></content>
-      <categories>
-        <category>实习</category>
-      </categories>
-      <tags>
-        <tag>实习</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>学术研究总结</title>
     <url>/2026/06/29/%E5%AD%A6%E6%9C%AF%E7%A0%94%E7%A9%B6%E6%80%BB%E7%BB%93/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -1763,42 +1735,66 @@ redis(ACID处理非常简单)<br>
       </categories>
   </entry>
   <entry>
-    <title>数据库大作业</title>
-    <url>/2026/05/09/%E6%95%B0%E6%8D%AE%E5%BA%93%E5%A4%A7%E4%BD%9C%E4%B8%9A/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>大作业是不可能自己手搓的，所以就打算用agent辅助，刚好探索下vibe writing。</p>
-<h1>cursor看不了word</h1>
-<p>除非转换为文本文件。因为word本质上是个压缩二进制文件，没法在cursor中解码。但是它是能看懂.md文件的。</p>
-<p>于是就有了个初步想法：把要操作的word都转化为md，然后让AI干完后转回word，反正通义是说这样行得通。那就开始吧。</p>
-<h1>它画的图没法转换</h1>
-<p>cursor竟然把图也画出来了，但是最终转换得到的word中只能看到代码，所以我复制ER图的代码到画图软件中（用的draw），得到的图emm。一般吧。</p>
-<p>似乎navicat有直接生成ER图的功能，但我每次点击查看ER图或者查看数据关联图时，都闪退了？？？是因为我破解软件的原因吗？以后再探究一下。</p>
-<h1>调格式</h1>
-<p>没招，转换两次得到的word并不理想，但是内容是理想的，所以要开始调格式了。我就人机似的一段段复制粘贴，遇到图片就去网站转换。这样很蠢啊，但我为了赶时间也没有想其它办法。</p>
-<p>那么现在思考下有什么其它办法，能让我不那么傻逼的一段段调格式呢？</p>
-<p>1、用更好的转换格式的工具，这次我用的pandoc，通义推荐的工具，我已经把它下载到电脑并配置为mcp了，提一下配置MCP：我懒得学怎么配置了，于是先把pandoc工具下载到电脑，并配置了环境变量，然后命令cursor帮我配置，这简直太智能了，它的做法就是写了一个文件，文件中内容是类似json格式的各种配置，可以在cursor的mcp配置中查看。</p>
-<p>都说了mcp了，不得不提一下skill，skill可以理解为优化提示词的一种方法，就是把一个工作拆分为各个步骤，每次要做这个工作时都能让AI按部就班的做，先干啥，在干啥这样。</p>
-<p>2、吃完饭时刘恒说claude code可以直接写word，我有点不相信，虽然AI很吊，但一个word有那么多格式要求，这AI能理解并处理的来吗？下次试试看吧。</p>
-<p>3、之前记得打开豆包，豆包可以像个上帝视角那样看着我写文档，然后会有一个小窗口之类的东西，这样也许更方便了，但本质还不是一点点的复制粘贴嘛。应该再探索下有没有啥工具可以直接补全或者替换的。</p>
-<h1>初步体验claude</h1>
-<p>这是后面更新的，因为想看看大家都吹上天的claude有多牛逼。</p>
-<p>先到claude官网上下载了claude，然后发现claude和claude code是两个东西，但是claude是可以写文档的（可直接下载word）</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260510154927321.png"  alt="image-20260510154927276"></p>
-<p>那我倒向试试claude写文档有多牛逼？，于是：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260510155013183.png"  alt="image-20260510155013110"></p>
-<p>我就这么命令它，它如果这样就把这大作业搞完了，那是不是有点太逆天了。我昨天复制粘贴那么久，这tm一句话干完了？？？</p>
-<p>现在还在等待中，所以我有时间写博客，那就先等着吧。。。</p>
-<p>牛逼，确实全部都写好了，但是有一些字体格式不对，还有封面有些不同。然后内容上大致全都正确，包括各个标题以及标题层级关系都对的上。总体上完成度很高，表格可以生成，但是图片不能，图片要自己弄。</p>
-<p>真要自己弄图片吗？于是我让他迭代一下文档，帮我画图并调整格式，但。。。tmd免费额度怎么没了。。。没招TVT。</p>
-<h1>总结</h1>
-<p>claude能不能画ER图还是个未知数，等下次再试试吧。</p>
-<p>此时就得到一个新的方法论：让claude写初步文档，然后自己调整格式以及图片，也是能节省很多劳动力的。</p>
+    <title>实习记</title>
+    <url>/2026/11/13/%E5%AE%9E%E4%B9%A0%E8%AE%B0/</url>
+    <content><![CDATA[<p>修bug的过程中会接触到一些接口，我不会完全了解清楚，但为防止完全忘了，还是记录下。</p>
+<h1>bug记</h1>
+<p>流水明细相关的接口，修了一个星期的这方面的bug，大部分都是crud，加个字段啥的。</p>
+<p>然后记忆深刻的一个点就是：调账引起的消费确实服务信息的解决，用到了架构思维：</p>
+<p>这里缺服务，那要怎么补这个字段：</p>
+<h4 id="两种补法：写入时补-vs-查询时补">两种补法：写入时补 vs 查询时补</h4>
+<p>一笔资金流水落库之后就固定了。要让它显示服务名，有两个时机可以选：</p>
+<p><strong>方案一：写入时补（落库方案）</strong> 在调账流水写进 <code>account_fund_ledger</code> 那一刻，就把服务名算好、存进 <code>product_name</code> 列。以后每次查询直接读，不用额外计算。</p>
+<ul>
+<li>缺点：只对“以后新产生的调账”有效，历史上已经写进去的空值行，得专门跑一遍数据修正才能补上——而你们的规范里明确“不主动修改既有用户数据”。</li>
+</ul>
+<p><strong>方案二：查询侧回填（当时拍板的方案）</strong> 数据库里调账行保持原样（<code>product_name</code> 依然是空的），<strong>不动存量数据</strong>。改的是查询接口：用户打开收支明细页、后端查流水的时候，代码里多做一步——发现这一行是调账行，就顺着它的批次号去找对应的调账明细，把涉及的服务名“补”到返回结果里再给前端。数据本身没变，只是返回给页面时看起来填上了。</p>
+<p>“回填”这个词就是这个意思：<strong>数据本来是空的，在返回给用户看的最后一步临时补上</strong>，补的动作发生在“查询侧”（查询接口的代码里），而不是改数据库。</p>
+<h4 id="“按模型拆行”又是什么">“按模型拆行”又是什么</h4>
+<p>一笔调账往往涉及多个模型（比如 10 月账单里 A 模型多收了 100 元、B 模型多收了 50 元，合并成一笔补收）。如果只补服务名，一行上会出现两个服务名，没法展示。所以配套的做法是：查询时把这一笔调账<strong>按模型拆成多行显示</strong>——A 模型一行、服务名写 A，B 模型一行、服务名写 B——每一行的金额就是该模型对应的调账金额。</p>
+<h4 id="一句话总结">一句话总结</h4>
+<p>“查询侧回填服务名” = <strong>不改数据库里的历史数据，在查询接口返回结果时，临时把调账行缺的服务名补上（并把一笔调账按模型拆成多行），让页面上每一行都有服务可显示。</strong></p>
+<p>好处是不碰存量数据、对旧调账立即生效；代价是每次查询都要多做一点计算，而且数据库里的流水行本身仍然是空的——这是展示层的补救，不是数据层的修正。</p>
+<p>另外说明一下：我上一轮核对过当前 <code>preview</code> 分支的代码，这个方案在收支明细这条查询路径里还没有实现，属于当时讨论定下的口径。</p>
+<h1>探索记</h1>
+<p>这部分主要写我没任务时对项目的一些探索，希望能摸索到一些没学到并且很有用的知识。</p>
+<h4 id="导出数据接口">导出数据接口</h4>
+<p>这里先讲主链路，也就是通用导出接口，大概流程是：</p>
+<p>**创建任务：**身份校验、文件类型校验、预估行数（查库）、往导出记录表写一行status=pending的记录、扔进内存队列</p>
+<p>**后台执行：**不是每次开一个 goroutine，而是启动时就建好一个固定数量的 goroutine（worker）池 + channel 队列；</p>
+<p>这里要细说：channel中一有任务就会唤起一个worker去执行（channel自带锁保证只有一个worker能得到消息），其它worker依旧阻塞，如果往 channel 塞任务时如果缓冲已满，会起一个临时 goroutine 阻塞等待塞进去，保证任务不丢。<br>
+还有俩兜底机制（针对实例崩溃的情况）：启动时恢复超过 5 分钟卡在 generating 的崩溃遗留任务、每 30 秒扫描漏掉的 pending，原子把pending更新为generating（这里原子的原因是实例A先拿到行锁，再检查状态，再改，期间其它实例被锁隔离）</p>
+<p>**分片（仅消费流水）：**数据太大时拆成多个文件，每个分片上传 OSS 后会额外建一条 <code>role=part</code> 的子记录；全部完成后父记录异步打包：从 OSS 流式拉回所有分片、压成一个 zip、再传 OSS</p>
+<p>**查询/下载：**查导出记录表，里面记录了OSS给的url下载链接</p>
+<h4 id="架构设计">架构设计</h4>
+<p>今天想提升下自己的架构设计能力，于是我了解了下计费系统的架构，从架构图来看这个系统确实很简单：</p>
+<p>由于计费系统是单体架构，有个核心功能：计费。于是从计费的主链路入手（从上游-&gt;数据源-&gt;接入层-&gt;业务模块层-&gt;存储层），作为骨架。然后其它的业务功能加在业务模块层即可。</p>
+<p>此时，已经有了核心链路的全局视图，再把异步调度的任务写旁边，一些技术组件补全、横切关注点（就是几乎每个业务模块都要做的事，但是与业务规则无关）补全。</p>
+<p>然后架构设计上是有些原则的，比如依赖方向是容易变的依赖不容易变的、领域规则不入编排流程等。就是一些边界问题</p>
+<h4 id="分布式锁">分布式锁</h4>
+<p>这个支付服务是多副本部署的，但不能重复工作所以对于一个任务为保证单副本执行，使用了redis的SETNX+TTL实现分布式锁。</p>
+<p>每个副本定时任务轮询redis（每次往redis写key（lieader标识）和value（自己的实例ID），不存在才写成功），确认此时是否有leader，一时刻内只能有leader占有锁，并且leader需要主动给自己续占锁时长。如果leader崩溃，由于TTL自动过期，其它副本可以继续抢锁执行任务。</p>
+<h4 id="乐观锁-悲观锁">乐观锁/悲观锁</h4>
+<p><strong>乐观锁</strong>并不是一个第三方的锁，也是一种思想。核心一句话：“在提交时，如果发现被人修改过了，那就算了（在应用层判断影响行数，若为0，则决定放弃）”，乐观在认为并发冲突很少发生，我先算好了，要提交时再校验</p>
+<p>很常见的一种实现方式就是版本号自增（第一段实习中用到了），注意<strong>必须和业务更新在同一条 SQL 里</strong>，不能先查再改，否则又回到“读和写分离”导致的竞态里</p>
+<p><strong>悲观锁</strong>就是先加锁再操作数据，悲观在认为并发冲突一定存在，所以要先加锁（例如互斥锁）再操作。加锁的时候，其它请求就被阻塞/ 失败/ 跳过</p>
+<p>项目中对资金流水表的更新就用了悲观锁，把对资金流水表的更新请求串行化执行，每次执行更新版本号（不是用于乐观锁的版本号），代表这个版本下的流水表快照</p>
+<h4 id="lua脚本">lua脚本</h4>
+<p>用lua脚本编写的，让一串redis命令进行原子执行。</p>
+<p>你知道的，redis命令本身是单线程原子执行的，例如防超卖场景：核心三命令</p>
+<ol>
+<li><strong><code>GET</code></strong>：读取当前库存值</li>
+<li><strong><code>DECR</code></strong>（或 <code>DECRBY</code>）：在确认库存充足后，执行原子扣减</li>
+<li><strong><code>SADD</code></strong>：将用户 ID 写入已购集合（用于实现“一人一单”防重，常与库存扣减配合）</li>
+</ol>
+<p>lua把它们写在同一个脚本中串起来原子执行。进行并发控制</p>
+<p>项目中在redis选主时，leader主动释放锁时用了lua脚本，保证“检查锁 value 是否为本实例 instanceID → 删除锁”两步原子执行，防止实例 A 的锁过期后实例 B 抢到锁，A 释放时误删 B 的锁</p>
 ]]></content>
       <categories>
-        <category>课程作业</category>
+        <category>实习</category>
       </categories>
       <tags>
-        <tag>claude</tag>
+        <tag>实习</tag>
       </tags>
   </entry>
   <entry>
@@ -1837,96 +1833,42 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
-    <title>智能体替代思考</title>
-    <url>/2026/05/27/%E6%99%BA%E8%83%BD%E4%BD%93%E6%9B%BF%E4%BB%A3%E6%80%9D%E8%80%83/</url>
+    <title>数据库大作业</title>
+    <url>/2026/05/09/%E6%95%B0%E6%8D%AE%E5%BA%93%E5%A4%A7%E4%BD%9C%E4%B8%9A/</url>
     <content><![CDATA[<h1>前言</h1>
-<p>这是基于现在小车比赛搞成shit引发的思考。<br>
-距离比赛只剩三天了，七个队伍居然只有两个队伍的车是能跑的。这与去年相比未免有点离谱。<br>
-去年：<br>
-大家都初次开发，从零开始搞机器人比赛，遇到不会的只能问大模型，没有智能体。快比赛时我们已经想出了好几个改进点，并且可以进行模拟比赛，优化时间。<br>
-今年：<br>
-老万都因为搞小车比赛的事情召开过好几次由于积极性或者效果性不足的会议了。<br>
-这种对比明显就能看出来今年的新生的问题解决能力不如我们这一届，为什么呢？</p>
-<h1>早已有迹可循</h1>
-<p>就上次队名加载中去吃火锅时，丁亚华给我发消息说什么叫我赶紧回去他快不行了。我不排除是开玩笑的原因，但仅仅是用ai跑了几次，问题没解决就说要不行了，这不管是不是纯开玩笑，我都觉得他已经有一种自己的心理暗示，暗示他自己无法解决、没有信心解决。</p>
-<h1>剖析</h1>
-<p>去年我这届，依赖的是豆包、deepseek等大模型，只能通过对话的形式交流，而现在的智能体，能够接管整个项目，当一个人觉得智能体的技术远强于他的时候、能接管他的活的时候，他就把自己当成了产品经理（无脑而只看结果）。反观豆包，我们必须明确发送给豆包具体的代码，哪个模块出问题或者报错信息，此时的我们和豆包是平等的交流者，因为我必须时时跟上豆包的节奏才能用豆包辅助我。</p>
-<p>上面可以推出一个结论，智能体会激发人的惰性。相当于我明明可以直接把整个项目给它，问它哪里有问题然后去刷抖音等着它跑完，跑完一看还没解决就继续说还是有问题，继续让它跑。<br>
-那我怎么还会像和豆包交流那样仔细看它给我的返回呢？偷懒是人的天性，智能体给了我们一种我可以偷懒的假象，导致我们无法理解智能体的思考，也就无法真正利用了智能体来解决问题。</p>
-<p>我为何这么说也是因为看到丁亚华电脑在一边跑，他人已经跑到别处聊天去了，提问也是简单的告诉它小车运行不了或者到那就不动了。这种情况除非智能体是通天代，否则是无法解决根本问题的。</p>
-<h1>我们都没有错</h1>
-<p>工具在进化，工具变强，人就会自发性的解放双手，不愿自主思考。这会导致一种结果：大学四年每次解决问题离不开智能体，等到面试时被问到了一个问题，先思考的是：我该怎么向智能体提问呢？此时旁边有个dan的智能体，那就只能祭祭了。</p>
-<p>然后就感慨：我大学四年似乎一直在忙（是的向智能体提了不少问），但好像啥也没学到，计算机真是第二个土木，我儿子要是以后学计算机先打断他双腿。</p>
-<h1>如何破局</h1>
-<p>1、聪明的人自己会意识到过于依赖智能体会完蛋；<br>
-2、因为他人的一些言论而有所感悟；<br>
-3、半夜在网上看到别人的视频而醍醐灌顶。<br>
-不限于以上三种破局情况。而我不能呼吁所有人，别人也不一定听我的，我也不一定能有这影响力。</p>
-<h1>我该怎么办</h1>
-<p>对于AI组的后代们，在有机会时我会直接告诉他们：你们这群菜鸟，一届不如一届，解决问题的能力实在是太差，条件比往届好这么多，结果遇到问题时总是需要来问学长们。然后在适当的时候语重心长的告诉他们不要丢失了自主思考的能力。</p>
-<p>如此嘲讽，会引发新生们的不满吗？<br>
-我不能保证对每个人都有效，但这种骂人式的激励对于我是有用的。因为去年时张粤湘也是这么说我们的，我们这届不如上一届，我听到后只想努力提升自己。</p>
-<p>我喜欢这种一针见血，不顾表达方式的引导。就像那时，骂人也是一种安慰人的方式。</p>
+<p>大作业是不可能自己手搓的，所以就打算用agent辅助，刚好探索下vibe writing。</p>
+<h1>cursor看不了word</h1>
+<p>除非转换为文本文件。因为word本质上是个压缩二进制文件，没法在cursor中解码。但是它是能看懂.md文件的。</p>
+<p>于是就有了个初步想法：把要操作的word都转化为md，然后让AI干完后转回word，反正通义是说这样行得通。那就开始吧。</p>
+<h1>它画的图没法转换</h1>
+<p>cursor竟然把图也画出来了，但是最终转换得到的word中只能看到代码，所以我复制ER图的代码到画图软件中（用的draw），得到的图emm。一般吧。</p>
+<p>似乎navicat有直接生成ER图的功能，但我每次点击查看ER图或者查看数据关联图时，都闪退了？？？是因为我破解软件的原因吗？以后再探究一下。</p>
+<h1>调格式</h1>
+<p>没招，转换两次得到的word并不理想，但是内容是理想的，所以要开始调格式了。我就人机似的一段段复制粘贴，遇到图片就去网站转换。这样很蠢啊，但我为了赶时间也没有想其它办法。</p>
+<p>那么现在思考下有什么其它办法，能让我不那么傻逼的一段段调格式呢？</p>
+<p>1、用更好的转换格式的工具，这次我用的pandoc，通义推荐的工具，我已经把它下载到电脑并配置为mcp了，提一下配置MCP：我懒得学怎么配置了，于是先把pandoc工具下载到电脑，并配置了环境变量，然后命令cursor帮我配置，这简直太智能了，它的做法就是写了一个文件，文件中内容是类似json格式的各种配置，可以在cursor的mcp配置中查看。</p>
+<p>都说了mcp了，不得不提一下skill，skill可以理解为优化提示词的一种方法，就是把一个工作拆分为各个步骤，每次要做这个工作时都能让AI按部就班的做，先干啥，在干啥这样。</p>
+<p>2、吃完饭时刘恒说claude code可以直接写word，我有点不相信，虽然AI很吊，但一个word有那么多格式要求，这AI能理解并处理的来吗？下次试试看吧。</p>
+<p>3、之前记得打开豆包，豆包可以像个上帝视角那样看着我写文档，然后会有一个小窗口之类的东西，这样也许更方便了，但本质还不是一点点的复制粘贴嘛。应该再探索下有没有啥工具可以直接补全或者替换的。</p>
+<h1>初步体验claude</h1>
+<p>这是后面更新的，因为想看看大家都吹上天的claude有多牛逼。</p>
+<p>先到claude官网上下载了claude，然后发现claude和claude code是两个东西，但是claude是可以写文档的（可直接下载word）</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260510154927321.png"  alt="image-20260510154927276"></p>
+<p>那我倒向试试claude写文档有多牛逼？，于是：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260510155013183.png"  alt="image-20260510155013110"></p>
+<p>我就这么命令它，它如果这样就把这大作业搞完了，那是不是有点太逆天了。我昨天复制粘贴那么久，这tm一句话干完了？？？</p>
+<p>现在还在等待中，所以我有时间写博客，那就先等着吧。。。</p>
+<p>牛逼，确实全部都写好了，但是有一些字体格式不对，还有封面有些不同。然后内容上大致全都正确，包括各个标题以及标题层级关系都对的上。总体上完成度很高，表格可以生成，但是图片不能，图片要自己弄。</p>
+<p>真要自己弄图片吗？于是我让他迭代一下文档，帮我画图并调整格式，但。。。tmd免费额度怎么没了。。。没招TVT。</p>
 <h1>总结</h1>
-<p>因为工具的强大而放松自己，在极限思想下，未来岂不是机器人领着人类巨婴生活？</p>
-<h1>更新</h1>
-<p>现在是比赛后的第二天，比赛成绩还是比较优秀的，三个国赛应该没问题。而我也比较幸运跑出了满分。</p>
-<p>但我在收获满分后并不是很开心，反而有点愧疚。主要是因为yty感到惋惜。我最希望的就是他能够进国赛，因为他和cyw是为这次小车比赛付出最多的，cyw是天命所归，又快又准。但yty那运气真不行。我本来一直在犹豫要不要用最好的，我应该用一台不那么好的，然后把国赛名额尽可能让给yty，唉，只能说都是上天安排了。算了不能一直这么愧疚，毕竟我去年小人、小狗、小车都没去线下。这次干脆当成是上天给我的一次体验卡了。</p>
-<h3 id="说正事了">说正事了</h3>
-<p>在这次线下初赛其实能看出，并不是小的们自己不行，依然是有人热情而积极，像cyw那是燃成舍利子了，幸好上天没有给他开玩笑，其他人只能说会做该做的，但没有yty那种拼劲，当然也这比赛只准备了一星期左右，我还看不出太多端倪。但总体的感觉（这届总体没有那么积极）还是正确的。</p>
-<h3 id="tips">tips</h3>
-<p>这贵一点的酒店就是爽啊，还tm有浴缸，要不是太晚了高低得大浴一场，原来人均100的酒店是可以体验到这种细糠的，去哈尔滨那次还是保守了。</p>
+<p>claude能不能画ER图还是个未知数，等下次再试试吧。</p>
+<p>此时就得到一个新的方法论：让claude写初步文档，然后自己调整格式以及图片，也是能节省很多劳动力的。</p>
 ]]></content>
       <categories>
-        <category>杂谈</category>
+        <category>课程作业</category>
       </categories>
       <tags>
-        <tag>AI时代</tag>
-        <tag>大学生</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>深澜智远实习经验</title>
-    <url>/2026/08/20/%E6%B7%B1%E6%BE%9C%E6%99%BA%E8%BF%9C%E5%AE%9E%E4%B9%A0%E7%BB%8F%E9%AA%8C/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>对于这段实习，我来这的目的是：</p>
-<p>快速增长开发经验，拥有一段实习经历，学到更多的东西；来真正做做企业项目，看看这种项目与学校做的有何不同，调整以后的学习方向。</p>
-<p>我希望我能今早结束这段实习，因为我真的很想回学校见小美了（虽然我博客给她了，但她估计不会看到这个），而且北京生活成本太高了，我这没租房的，每多待一天都是亏的。</p>
-<h1>开发经验</h1>
-<h4 id="调教AI">调教AI</h4>
-<p>由于我是小厂，需要尽快交付，所以我不能边开发边学了，我只能一直用ai跑，这会让我的代码成黑盒，我以后工作是大概率也是这样的，所以用AI来写项目应该是最重要的能力。这包括我学会如何用cli，如何写提示词，如何设计架构，如何让AI贯穿我项目整个生命周期。其实学会怎么用AI，概括为一句话就是如何控制它的上下文。这需要懂得系统的长期文档管理了。</p>
-<p>不必为一直用AI而感到羞耻，因为AI做的工作我没必要去学了，面试考察的也只是架构设计，场景应对的能力，与编码没啥关系。</p>
-<h4 id="扩充知识面">扩充知识面</h4>
-<p>由于我没时间一个个技术的钻研，我会遇到很多技术，我只需要知道这个技术能干什么就行了，这样慢慢扩充知识面，了解的多，也就更能让AI做出更富含技术的活儿</p>
-<h4 id="拆需求">拆需求</h4>
-<p>这真的很重要，一定要把大需求拆成几个核心需求，不用特别详细，我把这个面试系统拆成三个部分，题目维护与面试创建、实时面试、报告生成。然后写一份大致的需求文档，然后再具体开发某个环节时，让AI写当下的开发规划。这里拆需求指的是从用户的角度，去实现一个怎么样的使用流程，不然后面写好了又回去改真的很麻烦。</p>
-<h4 id="从角度思考问题">从角度思考问题</h4>
-<p>这是个很高效的思考模式，也就是<strong>面向目标</strong>（这是我长期以来很坚持的一个思维）的思维。比如我开发这个系统，我的第一面向者是酒，然后酒的面向者是用户，然后用户其实就是我的最终面向者，此时我就从用户的角度思考，我应该去做一个怎么样的系统，从而减少频繁的需求变更。</p>
-<h4 id="优先实现MVP">优先实现MVP</h4>
-<p>这一点在从零开始搭建系统时至关重要，先把鉴权、限流、登录啥的都丢掉（甚至简单实现都不要），只需要先实现功能，就像我在题库管理这里卡了很久吗，实时面试这一核心需求迟迟没开始。然后说需求时也只需要说能简单实现的，并让AI追问，了解清楚需求。所有复杂业务都可以基于简单的实现进行改进。</p>
-<p>也就是拿到大需求后，先把杂七杂八的细节需求剔除，根据核心需求搭建项目骨架，模块之间亦有依赖关系，我把面试系统拆成三个模块，分别是题库、面试以及评估。面试依赖题库，评估依赖面试，所以我的开发顺序是题库、面试到评估。那么题库要开发到什么程度，实际上只要开发到面试能用的程度即可，这样可以快速实现闭环。</p>
-<h4 id="不要重复造轮子">不要重复造轮子</h4>
-<p>这才是真正的智慧，而不是偷懒。在实习拿到需求的那一天，我就应该去看旧版为什么被抛弃了，可不可以基于旧版优化，要必坑哪些点。然后去github等社区找相似的项目，看看别人怎么做的，在找找有没有框架可以一路用于搭建实时语音对话服务的（这不就有吗，我干到第十二天才知道我在自己编排实时语音服务链路而不是用一个强大的TEN框架，太浪费时间了）。我应该时刻注意自己正在做的事情有没有可能别人早就做好了我拿来用就行了。</p>
-<h4 id="学习方向">学习方向</h4>
-<p>不应该再关注技术底层到底是怎么实现的，而应该关注技术的特性，以及技术可以拿来干什么，这有助于帮助我们形成架构设计思维，在AI时代，每个人都可以当架构师，每个人都应该当架构师，方案不用自己想，完全可以由AI想，AI知识面比我们广，但是AI给的方案未必正确，所以我们就要具备一定的判断力，这个判断力如何培养？那就是通过大量的项目实践，多了解优质项目，从中学习。</p>
-<h4 id="在对需求进行实现设计时">在对需求进行实现设计时</h4>
-<p>模块化、组件化。比如我要让LLM有上下文能力，那么我加入一个组件，也就是评估器，每次问答完都评估一下整体情况，存入redis，然后LLM在生成时把整体情况这一上下文传入，然后评估器这一组件应该是纳入evaluation模块的。</p>
-<h1>开发阶段性成果</h1>
-<p>引入TEN框架，Agora提供的RTC服务，实现真正意义的语音传输，而不是前后端都是语音转文字，然后文字传输，大大减少了延迟。（可写为最难之处）</p>
-<p>把LLM作为状态机决策后是否要调用的一个组件，而不是让LLM来进行决策，每次用规则引擎来决定下一步动作（这里可深究）（也是减少延迟的关键）<br>
-这里我现在进行了重构，由大模型决策并生成内容，状态机只负责推进，不用担心幻觉，在每次这种简单问题且上下文短的情况下基本不会有幻觉。</p>
-<p>多维度比对多家服务商（待完善）：<br>
-比如决策前的评估模型：目前是写死的规则，我还可以用Embedding/NLI/Rubric/Slot/分类模型/LLM/轻量生成模型；以及TTS、ASR的模型比对。</p>
-<p>为解决问重复问题，每次发送时加入已问过问题列表；<br>
-为解决不注意剩余次数；限制从动作白名单中选，没次数了就移出白名单；<br>
-为解决用户乱说，加入correct动作，纠正用户回复；</p>
-<p>多层重连机制（考虑引入redis）</p>
-]]></content>
-      <categories>
-        <category>实习</category>
-      </categories>
-      <tags>
-        <tag>实习</tag>
+        <tag>claude</tag>
       </tags>
   </entry>
   <entry>
@@ -2040,72 +1982,6 @@ Success(c, …) ← 同一个 c</p>
       </tags>
   </entry>
   <entry>
-    <title>无聊</title>
-    <url>/2026/08/30/%E6%97%A0%E8%81%8A/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>现在是8.30日，我实习的第三个周末的周日下午。我感到很无聊，虽然我电脑上仍然在跑项目，力扣也还有很多没刷的题，我也可以选择刷抖音，总之此时我在这间小小的房间里很自由，我可以干任何事情，也很无聊，我好像又干不了啥想干的。</p>
-<p>我刷不进抖音了，刷太多了，这种时候应该去进行一个输出型爱好，可我的输出型爱好是什么？打篮球，打不了，那么就是写博客了。</p>
-<h1>这段时间</h1>
-<p>回顾一下最近吧，来实习的第一个周末，我满腔热血加了两天班，期间和hyk在什刹海溜达了两圈，期间我突然发现，并不是散步就能安静的聊天，我想追求的那种聊天，应该是慢下来的，并不是步伐慢，而是相互都忽略了周围的所有，双方都有很多想说的或者双方都不着急说自己想说的，总之就是双方全身心的投入到了两个人的世界中。而这种境界有时需要外部环境的一些衬托，比如一个很安静的酒馆，或者公园的长凳。这趟行程让我见了半年未见的hyk，也收获了一张很好看的照片。</p>
-<p>第二个周末，去天津找lmk打球。lmk这人靠谱，一句“你跟着我就好了”，真是让人舒服而放松。搞笑的是我去那没得球鞋，他没借到，还打算去实体店临时买一双，，，咋可能，咱不能做不划算的事情，最后他把他的球鞋给我穿，他自己穿休闲鞋打的。<br>
-by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看着他找服务员结账，别说虽然最终都是AA，但主动找服务员结账的行为确实是很帅的行为。所以这也许就是结果和过程的区别，虽然结局都是AA，但过程让我感觉这不是AA，是他请客。<br>
-晚上和他的朋友们一起吃火锅，一开始lmk还说我有点腼腆，哈哈哈我确实是个腼腆的人，但也是比较健谈的，吃到后面，由于点多了吃不完，大家都为这事精心“算计”对方，蛮有意思的。<br>
-然后他送我去姑姑那，我坐在他的副驾，他说我是学校里第二个坐他车的人（第一个是李妍），这句话其实挺戳我的，我感觉我远在天津，仍有一这么好的朋友开车带我玩，挺幸福的，他选择在最后和我说这个，可能也是想升华一下一天的旅程，这就是他说的峰终效应吗，真的给我效应到了。这里我也应该学习到，无论以后和小美或者其他人去玩，只需注重一趟体验中最高潮以及最末尾的部分，而不是最开头的部分，最高潮的要玩的很开心，最终的要有升华。这样的体验才是最好的。<br>
-回到姑姑那，姑姑早已在等候我，我们俩去到她的出租屋，她让我睡她那张舒服的床，自己住对面那个电都没有的房间，我知道她只允许让我睡更好的，没有和她多说什么，只是想以后要对姑姑好点儿。<br>
-第二天，去天津之眼（一个摩天轮下的繁华街区）找lmk，其实也就再吃了一次刨冰，然后他送我去高铁站，结果路上把人车撞了，我当时都没意识到，下车后才看到两辆车都刮破漆了，由于需要报警解决冲突，我得赶车，就匆忙道别了。好在最终是对方全责。</p>
-<p>六点了，就写到这吧，该点晚餐了。</p>
-<p>这么多值得回忆的琐事，有哪些是我能在未来回忆并聊起的呢，而我现在，又遗忘了多少从前发生过的琐事呢。</p>
-]]></content>
-      <categories>
-        <category>杂谈</category>
-      </categories>
-      <tags>
-        <tag>实习</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>站在创业先驱的肩膀上</title>
-    <url>/2026/09/28/%E7%AB%99%E5%9C%A8%E5%88%9B%E4%B8%9A%E5%85%88%E9%A9%B1%E7%9A%84%E8%82%A9%E8%86%80%E4%B8%8A/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>首先，本文章为何名为站在创业先驱的肩膀上？</p>
-<p>因为比特鹰是属于创业公司，若我有幸入职，也将随大伙共同在创业这条路上拼搏，而要想走好一条路，最珍贵而有效的方式就是汲取先人经验。</p>
-<p>雷军、赵长鹏两位巨人，或许能够指引我们一二。</p>
-<h1>野心</h1>
-<p>我们既然选择创业，那是不是得有一个创业的动机，我们为什么要创业？</p>
-<p>其实绝大部分情况可以概括为一句：要赚大钱。这就是我们的野心。</p>
-<p>对于雷军来说，以他的才华，完全能够让自己过一个无忧无虑的人生，他从武汉大学计算机系毕业，被分配到北京的一个研究所，这不就是妥妥的铁饭碗么，已经能够人生无忧了，但也许是人各有所志吧，他的野心不允许他就这么满足了。于是他走上了他那句“我的人生需要一次真正的创业”的道路。</p>
-<p>对于赵长鹏来说，他砸掉的就不是铁饭碗了，而是“金饭碗”。他接触比特币后，野心滋生，转手就把上海的公寓卖掉了，还离开了自己创办的公司，all in比特币行业。</p>
-<p>现在的小米、币安都源自这两个野心，所以我们得有野心，才能受到它的驱动，才能在落魄时、安稳时、甚至是美满时，走向更高的舞台。</p>
-<h1>洞察力</h1>
-<p>光有野心就够了吗？肯定不，我们要有野心干什么？干出一个好的事业，一个顶尖的事业来。那么怎样才算是好的事业？这就需要我们有足够的洞察力了。</p>
-<p>雷军他打算创办小米的时候，要做一个什么产品呢？手机，因为手机是当时的大趋势，我们零零后小时候也许接触不到智能手机，但现在是人手一个，这一转变不就是当时雷军所洞察到的吗。简单来看，他能洞察到这一需求，有了需求就得有供应，那么我们就去做供应，这就是顺势而为，就是英雄早就时事，时事也造就英雄。</p>
-<p>赵长鹏就更加激进了。我们都知道他那段失败的经历，在卖房all in比特币后，房价大涨、比特币股价大跌，这要是正常人都会感叹人生的大起大落和无可奈何，但他呢？不仅没有及时止损，反而继续往比特币进行投入，因为他洞察到了交易所是刚需，这一点他无比坚信，最终这一点也让他成功。</p>
-<p>我们要干，但是不能无脑硬干，不能偏航了，看准方向，需要我们具有鹰眼般的洞察力。</p>
-<h1>打铁还需自身硬</h1>
-<p>怎么提升洞察力，那就得聚焦于自身的能力了。</p>
-<p>首先，我认为是个人的专业能力，就像雷军，从小就是学霸，自身代码能力极强，同时在他对各个公司进行投资的时期，在各个行业的兴衰中，锻炼出了自己的洞察力。赵长鹏呢，他是个数学学霸，不仅如此，他懂金融，懂代码，懂架构，这些个人能力，都是他们在创业路上的底气于基座。</p>
-<p>其次，是对自己严格的要求。雷军在卓越网时期，要求每天发300个帖子，每个帖子不少于100字。这一点不仅带动了流量，更重要的是让自己更懂用户需求，更注意用户反馈。赵长鹏在监狱中，他的身价也在不停上涨，他完全可以躺平度过监狱生活，可是呢，他每天都利用15分钟宝贵时间写书，总结自我经历，同时保持良好作息，如此严格要求自己，换来极致的自我管理能力。</p>
-<p>我们自己身处于AI时代，大方向已然明确——AI，我们要弥补的，首先就是个人硬实力，让自己更懂代码、懂架构，更有判断力，更有学习能力。有了个人实力，便有了底气，有了底气，也便更有干劲。</p>
-<h1>从头再来的勇气</h1>
-<p>我听过一句话，“与其听成功者的鸡汤，不如听听失败者的经历”。他俩是直接成功的吗？当然不是，谁不是在失败中爬起来的。</p>
-<p>雷军何止失败过一次，就比如他担任金山ceo时，闭关三年做盘古office，几乎投入了所有资源，但销量却远低于预期，到最后连工资都发不起。“失败乃成功之母”，这句妇孺皆知的名言，也确实是最大的道理，雷军从这次失败中知道了“闭门造车”，没有未来。</p>
-<p>赵长鹏也是一样的，这里不做过多赘述。</p>
-<p>我还听过一句话，“少年，永远不要缺乏从头再来的勇气”。创业想不失败，那太难了。就像我上一段实习的公司，也是创业公司，ceo的第一段创业，同样是以失败告终，但现在我却能在他口中听到“我们不缺钱”，这何不是一种蒸蒸日上的迹象。</p>
-<p>其实，我们应该把失败当作礼物，人们总是这样，非要有所失才能有所得，大多数时候失败比成功更懂得教会人。</p>
-<p>我失败了==我收到失败之母的一份礼物，它让我懂得了…</p>
-<h1>回归自身</h1>
-<p>其实，我们去追寻再多的成功创业者的经历，那也终究是“他们的”来时路，他们的东西，对于我们来说，仅具参考，自己的路还得自己来走。</p>
-<p>并不是说我总结出成功人士都有什么共同点，我去学习，就能够成功，他们也都具自己的特色，就像雷军在创办小米时，先用MIUI试试水，稳妥前进；而赵长鹏则直接all in，走激进风格。</p>
-<p>我们要做的，不仅是汲取他们的经验，更是要探索出自己的方法论，回归自身，才能行稳致远。</p>
-]]></content>
-      <categories>
-        <category>杂谈</category>
-      </categories>
-      <tags>
-        <tag>感想</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>深澜智远后端开发面经</title>
     <url>/2026/08/10/%E6%B7%B1%E6%BE%9C%E6%99%BA%E8%BF%9C%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -2158,6 +2034,141 @@ by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看�
       </tags>
   </entry>
   <entry>
+    <title>智能体替代思考</title>
+    <url>/2026/05/27/%E6%99%BA%E8%83%BD%E4%BD%93%E6%9B%BF%E4%BB%A3%E6%80%9D%E8%80%83/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>这是基于现在小车比赛搞成shit引发的思考。<br>
+距离比赛只剩三天了，七个队伍居然只有两个队伍的车是能跑的。这与去年相比未免有点离谱。<br>
+去年：<br>
+大家都初次开发，从零开始搞机器人比赛，遇到不会的只能问大模型，没有智能体。快比赛时我们已经想出了好几个改进点，并且可以进行模拟比赛，优化时间。<br>
+今年：<br>
+老万都因为搞小车比赛的事情召开过好几次由于积极性或者效果性不足的会议了。<br>
+这种对比明显就能看出来今年的新生的问题解决能力不如我们这一届，为什么呢？</p>
+<h1>早已有迹可循</h1>
+<p>就上次队名加载中去吃火锅时，丁亚华给我发消息说什么叫我赶紧回去他快不行了。我不排除是开玩笑的原因，但仅仅是用ai跑了几次，问题没解决就说要不行了，这不管是不是纯开玩笑，我都觉得他已经有一种自己的心理暗示，暗示他自己无法解决、没有信心解决。</p>
+<h1>剖析</h1>
+<p>去年我这届，依赖的是豆包、deepseek等大模型，只能通过对话的形式交流，而现在的智能体，能够接管整个项目，当一个人觉得智能体的技术远强于他的时候、能接管他的活的时候，他就把自己当成了产品经理（无脑而只看结果）。反观豆包，我们必须明确发送给豆包具体的代码，哪个模块出问题或者报错信息，此时的我们和豆包是平等的交流者，因为我必须时时跟上豆包的节奏才能用豆包辅助我。</p>
+<p>上面可以推出一个结论，智能体会激发人的惰性。相当于我明明可以直接把整个项目给它，问它哪里有问题然后去刷抖音等着它跑完，跑完一看还没解决就继续说还是有问题，继续让它跑。<br>
+那我怎么还会像和豆包交流那样仔细看它给我的返回呢？偷懒是人的天性，智能体给了我们一种我可以偷懒的假象，导致我们无法理解智能体的思考，也就无法真正利用了智能体来解决问题。</p>
+<p>我为何这么说也是因为看到丁亚华电脑在一边跑，他人已经跑到别处聊天去了，提问也是简单的告诉它小车运行不了或者到那就不动了。这种情况除非智能体是通天代，否则是无法解决根本问题的。</p>
+<h1>我们都没有错</h1>
+<p>工具在进化，工具变强，人就会自发性的解放双手，不愿自主思考。这会导致一种结果：大学四年每次解决问题离不开智能体，等到面试时被问到了一个问题，先思考的是：我该怎么向智能体提问呢？此时旁边有个dan的智能体，那就只能祭祭了。</p>
+<p>然后就感慨：我大学四年似乎一直在忙（是的向智能体提了不少问），但好像啥也没学到，计算机真是第二个土木，我儿子要是以后学计算机先打断他双腿。</p>
+<h1>如何破局</h1>
+<p>1、聪明的人自己会意识到过于依赖智能体会完蛋；<br>
+2、因为他人的一些言论而有所感悟；<br>
+3、半夜在网上看到别人的视频而醍醐灌顶。<br>
+不限于以上三种破局情况。而我不能呼吁所有人，别人也不一定听我的，我也不一定能有这影响力。</p>
+<h1>我该怎么办</h1>
+<p>对于AI组的后代们，在有机会时我会直接告诉他们：你们这群菜鸟，一届不如一届，解决问题的能力实在是太差，条件比往届好这么多，结果遇到问题时总是需要来问学长们。然后在适当的时候语重心长的告诉他们不要丢失了自主思考的能力。</p>
+<p>如此嘲讽，会引发新生们的不满吗？<br>
+我不能保证对每个人都有效，但这种骂人式的激励对于我是有用的。因为去年时张粤湘也是这么说我们的，我们这届不如上一届，我听到后只想努力提升自己。</p>
+<p>我喜欢这种一针见血，不顾表达方式的引导。就像那时，骂人也是一种安慰人的方式。</p>
+<h1>总结</h1>
+<p>因为工具的强大而放松自己，在极限思想下，未来岂不是机器人领着人类巨婴生活？</p>
+<h1>更新</h1>
+<p>现在是比赛后的第二天，比赛成绩还是比较优秀的，三个国赛应该没问题。而我也比较幸运跑出了满分。</p>
+<p>但我在收获满分后并不是很开心，反而有点愧疚。主要是因为yty感到惋惜。我最希望的就是他能够进国赛，因为他和cyw是为这次小车比赛付出最多的，cyw是天命所归，又快又准。但yty那运气真不行。我本来一直在犹豫要不要用最好的，我应该用一台不那么好的，然后把国赛名额尽可能让给yty，唉，只能说都是上天安排了。算了不能一直这么愧疚，毕竟我去年小人、小狗、小车都没去线下。这次干脆当成是上天给我的一次体验卡了。</p>
+<h3 id="说正事了">说正事了</h3>
+<p>在这次线下初赛其实能看出，并不是小的们自己不行，依然是有人热情而积极，像cyw那是燃成舍利子了，幸好上天没有给他开玩笑，其他人只能说会做该做的，但没有yty那种拼劲，当然也这比赛只准备了一星期左右，我还看不出太多端倪。但总体的感觉（这届总体没有那么积极）还是正确的。</p>
+<h3 id="tips">tips</h3>
+<p>这贵一点的酒店就是爽啊，还tm有浴缸，要不是太晚了高低得大浴一场，原来人均100的酒店是可以体验到这种细糠的，去哈尔滨那次还是保守了。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+      <tags>
+        <tag>AI时代</tag>
+        <tag>大学生</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>深澜智远实习经验</title>
+    <url>/2026/08/20/%E6%B7%B1%E6%BE%9C%E6%99%BA%E8%BF%9C%E5%AE%9E%E4%B9%A0%E7%BB%8F%E9%AA%8C/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>对于这段实习，我来这的目的是：</p>
+<p>快速增长开发经验，拥有一段实习经历，学到更多的东西；来真正做做企业项目，看看这种项目与学校做的有何不同，调整以后的学习方向。</p>
+<p>我希望我能今早结束这段实习，因为我真的很想回学校见小美了（虽然我博客给她了，但她估计不会看到这个），而且北京生活成本太高了，我这没租房的，每多待一天都是亏的。</p>
+<h1>开发经验</h1>
+<h4 id="调教AI">调教AI</h4>
+<p>由于我是小厂，需要尽快交付，所以我不能边开发边学了，我只能一直用ai跑，这会让我的代码成黑盒，我以后工作是大概率也是这样的，所以用AI来写项目应该是最重要的能力。这包括我学会如何用cli，如何写提示词，如何设计架构，如何让AI贯穿我项目整个生命周期。其实学会怎么用AI，概括为一句话就是如何控制它的上下文。这需要懂得系统的长期文档管理了。</p>
+<p>不必为一直用AI而感到羞耻，因为AI做的工作我没必要去学了，面试考察的也只是架构设计，场景应对的能力，与编码没啥关系。</p>
+<h4 id="扩充知识面">扩充知识面</h4>
+<p>由于我没时间一个个技术的钻研，我会遇到很多技术，我只需要知道这个技术能干什么就行了，这样慢慢扩充知识面，了解的多，也就更能让AI做出更富含技术的活儿</p>
+<h4 id="拆需求">拆需求</h4>
+<p>这真的很重要，一定要把大需求拆成几个核心需求，不用特别详细，我把这个面试系统拆成三个部分，题目维护与面试创建、实时面试、报告生成。然后写一份大致的需求文档，然后再具体开发某个环节时，让AI写当下的开发规划。这里拆需求指的是从用户的角度，去实现一个怎么样的使用流程，不然后面写好了又回去改真的很麻烦。</p>
+<h4 id="从角度思考问题">从角度思考问题</h4>
+<p>这是个很高效的思考模式，也就是<strong>面向目标</strong>（这是我长期以来很坚持的一个思维）的思维。比如我开发这个系统，我的第一面向者是酒，然后酒的面向者是用户，然后用户其实就是我的最终面向者，此时我就从用户的角度思考，我应该去做一个怎么样的系统，从而减少频繁的需求变更。</p>
+<h4 id="优先实现MVP">优先实现MVP</h4>
+<p>这一点在从零开始搭建系统时至关重要，先把鉴权、限流、登录啥的都丢掉（甚至简单实现都不要），只需要先实现功能，就像我在题库管理这里卡了很久吗，实时面试这一核心需求迟迟没开始。然后说需求时也只需要说能简单实现的，并让AI追问，了解清楚需求。所有复杂业务都可以基于简单的实现进行改进。</p>
+<p>也就是拿到大需求后，先把杂七杂八的细节需求剔除，根据核心需求搭建项目骨架，模块之间亦有依赖关系，我把面试系统拆成三个模块，分别是题库、面试以及评估。面试依赖题库，评估依赖面试，所以我的开发顺序是题库、面试到评估。那么题库要开发到什么程度，实际上只要开发到面试能用的程度即可，这样可以快速实现闭环。</p>
+<h4 id="不要重复造轮子">不要重复造轮子</h4>
+<p>这才是真正的智慧，而不是偷懒。在实习拿到需求的那一天，我就应该去看旧版为什么被抛弃了，可不可以基于旧版优化，要必坑哪些点。然后去github等社区找相似的项目，看看别人怎么做的，在找找有没有框架可以一路用于搭建实时语音对话服务的（这不就有吗，我干到第十二天才知道我在自己编排实时语音服务链路而不是用一个强大的TEN框架，太浪费时间了）。我应该时刻注意自己正在做的事情有没有可能别人早就做好了我拿来用就行了。</p>
+<h4 id="学习方向">学习方向</h4>
+<p>不应该再关注技术底层到底是怎么实现的，而应该关注技术的特性，以及技术可以拿来干什么，这有助于帮助我们形成架构设计思维，在AI时代，每个人都可以当架构师，每个人都应该当架构师，方案不用自己想，完全可以由AI想，AI知识面比我们广，但是AI给的方案未必正确，所以我们就要具备一定的判断力，这个判断力如何培养？那就是通过大量的项目实践，多了解优质项目，从中学习。</p>
+<h4 id="在对需求进行实现设计时">在对需求进行实现设计时</h4>
+<p>模块化、组件化。比如我要让LLM有上下文能力，那么我加入一个组件，也就是评估器，每次问答完都评估一下整体情况，存入redis，然后LLM在生成时把整体情况这一上下文传入，然后评估器这一组件应该是纳入evaluation模块的。</p>
+<h1>开发阶段性成果</h1>
+<p>引入TEN框架，Agora提供的RTC服务，实现真正意义的语音传输，而不是前后端都是语音转文字，然后文字传输，大大减少了延迟。（可写为最难之处）</p>
+<p>把LLM作为状态机决策后是否要调用的一个组件，而不是让LLM来进行决策，每次用规则引擎来决定下一步动作（这里可深究）（也是减少延迟的关键）<br>
+这里我现在进行了重构，由大模型决策并生成内容，状态机只负责推进，不用担心幻觉，在每次这种简单问题且上下文短的情况下基本不会有幻觉。</p>
+<p>多维度比对多家服务商（待完善）：<br>
+比如决策前的评估模型：目前是写死的规则，我还可以用Embedding/NLI/Rubric/Slot/分类模型/LLM/轻量生成模型；以及TTS、ASR的模型比对。</p>
+<p>为解决问重复问题，每次发送时加入已问过问题列表；<br>
+为解决不注意剩余次数；限制从动作白名单中选，没次数了就移出白名单；<br>
+为解决用户乱说，加入correct动作，纠正用户回复；</p>
+<p>多层重连机制（考虑引入redis）</p>
+]]></content>
+      <categories>
+        <category>实习</category>
+      </categories>
+      <tags>
+        <tag>实习</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>站在创业先驱的肩膀上</title>
+    <url>/2026/09/28/%E7%AB%99%E5%9C%A8%E5%88%9B%E4%B8%9A%E5%85%88%E9%A9%B1%E7%9A%84%E8%82%A9%E8%86%80%E4%B8%8A/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>首先，本文章为何名为站在创业先驱的肩膀上？</p>
+<p>因为比特鹰是属于创业公司，若我有幸入职，也将随大伙共同在创业这条路上拼搏，而要想走好一条路，最珍贵而有效的方式就是汲取先人经验。</p>
+<p>雷军、赵长鹏两位巨人，或许能够指引我们一二。</p>
+<h1>野心</h1>
+<p>我们既然选择创业，那是不是得有一个创业的动机，我们为什么要创业？</p>
+<p>其实绝大部分情况可以概括为一句：要赚大钱。这就是我们的野心。</p>
+<p>对于雷军来说，以他的才华，完全能够让自己过一个无忧无虑的人生，他从武汉大学计算机系毕业，被分配到北京的一个研究所，这不就是妥妥的铁饭碗么，已经能够人生无忧了，但也许是人各有所志吧，他的野心不允许他就这么满足了。于是他走上了他那句“我的人生需要一次真正的创业”的道路。</p>
+<p>对于赵长鹏来说，他砸掉的就不是铁饭碗了，而是“金饭碗”。他接触比特币后，野心滋生，转手就把上海的公寓卖掉了，还离开了自己创办的公司，all in比特币行业。</p>
+<p>现在的小米、币安都源自这两个野心，所以我们得有野心，才能受到它的驱动，才能在落魄时、安稳时、甚至是美满时，走向更高的舞台。</p>
+<h1>洞察力</h1>
+<p>光有野心就够了吗？肯定不，我们要有野心干什么？干出一个好的事业，一个顶尖的事业来。那么怎样才算是好的事业？这就需要我们有足够的洞察力了。</p>
+<p>雷军他打算创办小米的时候，要做一个什么产品呢？手机，因为手机是当时的大趋势，我们零零后小时候也许接触不到智能手机，但现在是人手一个，这一转变不就是当时雷军所洞察到的吗。简单来看，他能洞察到这一需求，有了需求就得有供应，那么我们就去做供应，这就是顺势而为，就是英雄早就时事，时事也造就英雄。</p>
+<p>赵长鹏就更加激进了。我们都知道他那段失败的经历，在卖房all in比特币后，房价大涨、比特币股价大跌，这要是正常人都会感叹人生的大起大落和无可奈何，但他呢？不仅没有及时止损，反而继续往比特币进行投入，因为他洞察到了交易所是刚需，这一点他无比坚信，最终这一点也让他成功。</p>
+<p>我们要干，但是不能无脑硬干，不能偏航了，看准方向，需要我们具有鹰眼般的洞察力。</p>
+<h1>打铁还需自身硬</h1>
+<p>怎么提升洞察力，那就得聚焦于自身的能力了。</p>
+<p>首先，我认为是个人的专业能力，就像雷军，从小就是学霸，自身代码能力极强，同时在他对各个公司进行投资的时期，在各个行业的兴衰中，锻炼出了自己的洞察力。赵长鹏呢，他是个数学学霸，不仅如此，他懂金融，懂代码，懂架构，这些个人能力，都是他们在创业路上的底气于基座。</p>
+<p>其次，是对自己严格的要求。雷军在卓越网时期，要求每天发300个帖子，每个帖子不少于100字。这一点不仅带动了流量，更重要的是让自己更懂用户需求，更注意用户反馈。赵长鹏在监狱中，他的身价也在不停上涨，他完全可以躺平度过监狱生活，可是呢，他每天都利用15分钟宝贵时间写书，总结自我经历，同时保持良好作息，如此严格要求自己，换来极致的自我管理能力。</p>
+<p>我们自己身处于AI时代，大方向已然明确——AI，我们要弥补的，首先就是个人硬实力，让自己更懂代码、懂架构，更有判断力，更有学习能力。有了个人实力，便有了底气，有了底气，也便更有干劲。</p>
+<h1>从头再来的勇气</h1>
+<p>我听过一句话，“与其听成功者的鸡汤，不如听听失败者的经历”。他俩是直接成功的吗？当然不是，谁不是在失败中爬起来的。</p>
+<p>雷军何止失败过一次，就比如他担任金山ceo时，闭关三年做盘古office，几乎投入了所有资源，但销量却远低于预期，到最后连工资都发不起。“失败乃成功之母”，这句妇孺皆知的名言，也确实是最大的道理，雷军从这次失败中知道了“闭门造车”，没有未来。</p>
+<p>赵长鹏也是一样的，这里不做过多赘述。</p>
+<p>我还听过一句话，“少年，永远不要缺乏从头再来的勇气”。创业想不失败，那太难了。就像我上一段实习的公司，也是创业公司，ceo的第一段创业，同样是以失败告终，但现在我却能在他口中听到“我们不缺钱”，这何不是一种蒸蒸日上的迹象。</p>
+<p>其实，我们应该把失败当作礼物，人们总是这样，非要有所失才能有所得，大多数时候失败比成功更懂得教会人。</p>
+<p>我失败了==我收到失败之母的一份礼物，它让我懂得了…</p>
+<h1>回归自身</h1>
+<p>其实，我们去追寻再多的成功创业者的经历，那也终究是“他们的”来时路，他们的东西，对于我们来说，仅具参考，自己的路还得自己来走。</p>
+<p>并不是说我总结出成功人士都有什么共同点，我去学习，就能够成功，他们也都具自己的特色，就像雷军在创办小米时，先用MIUI试试水，稳妥前进；而赵长鹏则直接all in，走激进风格。</p>
+<p>我们要做的，不仅是汲取他们的经验，更是要探索出自己的方法论，回归自身，才能行稳致远。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+      <tags>
+        <tag>感想</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>肖佬经验之谈</title>
     <url>/2026/06/11/%E8%82%96%E4%BD%AC%E7%BB%8F%E9%AA%8C%E4%B9%8B%E8%B0%88/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -2196,6 +2207,30 @@ by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看�
       </tags>
   </entry>
   <entry>
+    <title>无聊</title>
+    <url>/2026/08/30/%E6%97%A0%E8%81%8A/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>现在是8.30日，我实习的第三个周末的周日下午。我感到很无聊，虽然我电脑上仍然在跑项目，力扣也还有很多没刷的题，我也可以选择刷抖音，总之此时我在这间小小的房间里很自由，我可以干任何事情，也很无聊，我好像又干不了啥想干的。</p>
+<p>我刷不进抖音了，刷太多了，这种时候应该去进行一个输出型爱好，可我的输出型爱好是什么？打篮球，打不了，那么就是写博客了。</p>
+<h1>这段时间</h1>
+<p>回顾一下最近吧，来实习的第一个周末，我满腔热血加了两天班，期间和hyk在什刹海溜达了两圈，期间我突然发现，并不是散步就能安静的聊天，我想追求的那种聊天，应该是慢下来的，并不是步伐慢，而是相互都忽略了周围的所有，双方都有很多想说的或者双方都不着急说自己想说的，总之就是双方全身心的投入到了两个人的世界中。而这种境界有时需要外部环境的一些衬托，比如一个很安静的酒馆，或者公园的长凳。这趟行程让我见了半年未见的hyk，也收获了一张很好看的照片。</p>
+<p>第二个周末，去天津找lmk打球。lmk这人靠谱，一句“你跟着我就好了”，真是让人舒服而放松。搞笑的是我去那没得球鞋，他没借到，还打算去实体店临时买一双，，，咋可能，咱不能做不划算的事情，最后他把他的球鞋给我穿，他自己穿休闲鞋打的。<br>
+by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看着他找服务员结账，别说虽然最终都是AA，但主动找服务员结账的行为确实是很帅的行为。所以这也许就是结果和过程的区别，虽然结局都是AA，但过程让我感觉这不是AA，是他请客。<br>
+晚上和他的朋友们一起吃火锅，一开始lmk还说我有点腼腆，哈哈哈我确实是个腼腆的人，但也是比较健谈的，吃到后面，由于点多了吃不完，大家都为这事精心“算计”对方，蛮有意思的。<br>
+然后他送我去姑姑那，我坐在他的副驾，他说我是学校里第二个坐他车的人（第一个是李妍），这句话其实挺戳我的，我感觉我远在天津，仍有一这么好的朋友开车带我玩，挺幸福的，他选择在最后和我说这个，可能也是想升华一下一天的旅程，这就是他说的峰终效应吗，真的给我效应到了。这里我也应该学习到，无论以后和小美或者其他人去玩，只需注重一趟体验中最高潮以及最末尾的部分，而不是最开头的部分，最高潮的要玩的很开心，最终的要有升华。这样的体验才是最好的。<br>
+回到姑姑那，姑姑早已在等候我，我们俩去到她的出租屋，她让我睡她那张舒服的床，自己住对面那个电都没有的房间，我知道她只允许让我睡更好的，没有和她多说什么，只是想以后要对姑姑好点儿。<br>
+第二天，去天津之眼（一个摩天轮下的繁华街区）找lmk，其实也就再吃了一次刨冰，然后他送我去高铁站，结果路上把人车撞了，我当时都没意识到，下车后才看到两辆车都刮破漆了，由于需要报警解决冲突，我得赶车，就匆忙道别了。好在最终是对方全责。</p>
+<p>六点了，就写到这吧，该点晚餐了。</p>
+<p>这么多值得回忆的琐事，有哪些是我能在未来回忆并聊起的呢，而我现在，又遗忘了多少从前发生过的琐事呢。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+      <tags>
+        <tag>实习</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>软通动力-go后端-一面</title>
     <url>/2026/09/29/%E8%BD%AF%E9%80%9A%E5%8A%A8%E5%8A%9B-go%E5%90%8E%E7%AB%AF-%E4%B8%80%E9%9D%A2/</url>
     <content><![CDATA[<p>才十八分钟，我本以为寄了，后来在boss上的一个hr告诉我过了，，，</p>
@@ -2212,6 +2247,7 @@ by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看�
 <li>数组和切片的区别</li>
 <li>切片扩容后和原来的切片还共享内存吗</li>
 <li>索引，索引类型、索引优化</li>
+<li>有了解过内存逃逸吗？</li>
 <li>平时用agent编程吗？</li>
 <li>现在是在哪里，岗位在广州，地点能接受吗？</li>
 <li>gozero和gin的区别</li>
@@ -2223,6 +2259,45 @@ by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看�
       </categories>
       <tags>
         <tag>面经</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>迟来的个人博客</title>
+    <url>/2026/04/02/%E8%BF%9F%E6%9D%A5%E7%9A%84%E5%8D%9A%E5%AE%A2/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>似乎程序员搞开发第一件事就是搭博客，导师制选题也有个人博客，这词耳朵都要听烂了，我压根不想搞也没当回事。直到。。。马代湘给我分享了他的博客，我似乎发现了新世界。</p>
+<p>感觉像一名顶尖、可爱的黑客成长史，我们总说学过的东西容易忘，那这样记下来不就好了。但又说忘了当场查就行，但仔细想了下，其实博客不一定当备忘录用，也可以当笔记本、日记本，总之当我仔细地去看下别人的博客时，总能感受到这博客大有用处，每次点进一个博客网站，像是走进了别人的赛博家园，而我也想有这么一个家。</p>
+<p>学了快两年计算机了才开始搭博客，我难道要把学过的东西全整理上来？这么一想有点为时已晚的感觉，但<strong>当我感觉是否晚了的时候，恰好是最早的时候</strong>，那么说干就干吧！</p>
+<h1>hexo搭建个人博客</h1>
+<p>hexo是一个专门用来搭建博客的框架，省的自己古法编程敲个破烂出来。怎么搭呢？见<a href="https://zhuanlan.zhihu.com/p/1908161067479183613">Hexo个人博客搭建及上线全流程 - 知乎</a>，期间遇到一些小bug基本问问AI都能解决。</p>
+<p>主要卡在上传到github然后公网访问时，图片没渲染出来，原来是执行hexo g时未成功生成，因为图片路径的处理问题，和AI拉扯半天，说的越多它越发癫，最后新开了个会话成功解决。</p>
+<p>目前这个页面还是有点丑，打算后期慢慢再优化一下，此时记录一下它最初的样子：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408214559161.png"  alt="image-20260408214558566"></p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408214621930.png"  alt="image-20260408214621485"></p>
+<h1>之后写一篇博客并完成上传的流程</h1>
+<ol>
+<li>
+<p>在blog目录下开终端</p>
+</li>
+<li>
+<p>执行hexo new “文件名（我喜欢用标题）”</p>
+</li>
+<li>
+<p>打开新生成的.md文件，开始编写，写完后记得保存</p>
+</li>
+<li>
+<p>回到终端依次执行<br>
+hexo clean    （清理缓存）<br>
+hexo g    (生成静态页面)<br>
+hexo d    （上传到github仓库）</p>
+</li>
+</ol>
+]]></content>
+      <categories>
+        <category>小技能</category>
+      </categories>
+      <tags>
+        <tag>框架使用</tag>
       </tags>
   </entry>
   <entry>
@@ -2275,45 +2350,6 @@ by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看�
       </categories>
       <tags>
         <tag>数据库</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>迟来的个人博客</title>
-    <url>/2026/04/02/%E8%BF%9F%E6%9D%A5%E7%9A%84%E5%8D%9A%E5%AE%A2/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>似乎程序员搞开发第一件事就是搭博客，导师制选题也有个人博客，这词耳朵都要听烂了，我压根不想搞也没当回事。直到。。。马代湘给我分享了他的博客，我似乎发现了新世界。</p>
-<p>感觉像一名顶尖、可爱的黑客成长史，我们总说学过的东西容易忘，那这样记下来不就好了。但又说忘了当场查就行，但仔细想了下，其实博客不一定当备忘录用，也可以当笔记本、日记本，总之当我仔细地去看下别人的博客时，总能感受到这博客大有用处，每次点进一个博客网站，像是走进了别人的赛博家园，而我也想有这么一个家。</p>
-<p>学了快两年计算机了才开始搭博客，我难道要把学过的东西全整理上来？这么一想有点为时已晚的感觉，但<strong>当我感觉是否晚了的时候，恰好是最早的时候</strong>，那么说干就干吧！</p>
-<h1>hexo搭建个人博客</h1>
-<p>hexo是一个专门用来搭建博客的框架，省的自己古法编程敲个破烂出来。怎么搭呢？见<a href="https://zhuanlan.zhihu.com/p/1908161067479183613">Hexo个人博客搭建及上线全流程 - 知乎</a>，期间遇到一些小bug基本问问AI都能解决。</p>
-<p>主要卡在上传到github然后公网访问时，图片没渲染出来，原来是执行hexo g时未成功生成，因为图片路径的处理问题，和AI拉扯半天，说的越多它越发癫，最后新开了个会话成功解决。</p>
-<p>目前这个页面还是有点丑，打算后期慢慢再优化一下，此时记录一下它最初的样子：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408214559161.png"  alt="image-20260408214558566"></p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408214621930.png"  alt="image-20260408214621485"></p>
-<h1>之后写一篇博客并完成上传的流程</h1>
-<ol>
-<li>
-<p>在blog目录下开终端</p>
-</li>
-<li>
-<p>执行hexo new “文件名（我喜欢用标题）”</p>
-</li>
-<li>
-<p>打开新生成的.md文件，开始编写，写完后记得保存</p>
-</li>
-<li>
-<p>回到终端依次执行<br>
-hexo clean    （清理缓存）<br>
-hexo g    (生成静态页面)<br>
-hexo d    （上传到github仓库）</p>
-</li>
-</ol>
-]]></content>
-      <categories>
-        <category>小技能</category>
-      </categories>
-      <tags>
-        <tag>框架使用</tag>
       </tags>
   </entry>
 </search>
