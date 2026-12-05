@@ -64,6 +64,255 @@
       </tags>
   </entry>
   <entry>
+    <title>Sim开发日记</title>
+    <url>/2026/07/16/Sim%E5%BC%80%E5%8F%91%E6%97%A5%E8%AE%B0/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>要学的基础内容都已经过完了，接下来得上手做了，知行合一，以致良知。</p>
+<p>先从简单的issue开始。</p>
+<h1>请求打进到得到响应的链路</h1>
+<p>以用户登录为例：</p>
+<div class="code-container" code-lang="Plaintext"><div class="codebox"><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">┌─ 文件1: username_login_handler.go ──────────────────────────┐</span><br><span class="line">│  HTTP 入口，解析 JSON → 调用文件2                              │</span><br><span class="line">│  l := auth.NewUsernameLoginLogic(ctx, svcCtx)                │</span><br><span class="line">│  resp, err := l.UsernameLogin(in)   // → types.LoginResp     │</span><br><span class="line">└──────────────┬───────────────────────────────────────────────┘</span><br><span class="line">               │</span><br><span class="line">┌─ 文件2: cmd/app/.../username_login_logic.go ─────────────────┐</span><br><span class="line">│  HTTP Logic，类型转换（types.UsernameLoginReq → pb.UsernameLoginReq）│</span><br><span class="line">│  rpcResp, err := l.svcCtx.AuthClient.UsernameLogin(...)      │</span><br><span class="line">│  return &amp;types.LoginResp&#123;Token: rpcResp.Token, ...&#125;          │</span><br><span class="line">└──────────────┬───────────────────────────────────────────────┘</span><br><span class="line">               │ 通过 AuthService 接口调用</span><br><span class="line">┌─ 文件3: auth_service.go (client 包装) ───────────────────────┐</span><br><span class="line">│  defaultAuthService.UsernameLogin()                          │</span><br><span class="line">│  → pb.NewAuthServiceClient(m.cli.Conn()).UsernameLogin()     │</span><br><span class="line">│  → 序列化请求，通过 gRPC 发到 auth-rpc 服务端                  │</span><br><span class="line">│  → 返回值类型: *pb.LoginResp                                 │</span><br><span class="line">└──────────────┬─── gRPC 网络 ───┬─────────────────────────────┘</span><br><span class="line">               │                  │</span><br><span class="line">┌─ 文件4: auth_service_server.go ──────────────────────────────┐</span><br><span class="line">│  gRPC Server 骨架，反序列化 → 调用文件5                        │</span><br><span class="line">│  l := authservicelogic.NewUsernameLoginLogic(ctx, s.svcCtx)  │</span><br><span class="line">│  return l.UsernameLogin(in)   // → *pb.LoginResp             │</span><br><span class="line">└──────────────┬───────────────────────────────────────────────┘</span><br><span class="line">               │</span><br><span class="line">┌─ 文件5: username_login_logic.go (核心实现) ───────────────────┐</span><br><span class="line">│  查数据库 → 验密码 → 生成 JWT                                  │</span><br><span class="line">│  return &amp;pb.LoginResp&#123;UserId: ..., Token: ..., Role: ...&#125;    │</span><br><span class="line">└──────────────────────────────────────────────────────────────┘</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>关键观察：文件3中 <code>pb.NewAuthServiceClient(m.cli.Conn()).UsernameLogin()</code> 返回的就是 <code>(*pb.LoginResp, error)</code>——而文件5恰好也返回 <code>(*pb.LoginResp, error)</code>。这不是巧合，是因为 <strong>gRPC 框架通过 proto 文件保证了客户端存根和服务端骨架使用相同的消息类型</strong>。文件3的客户端存根和服务端文件4+5用同一个 <code>pb.LoginResp</code>，所以链路两端的类型天然对齐。</p>
+<h1>context.context与svc.ServiceContext区分</h1>
+<p>第一个ctx是请求中的ctx，每个请求都会新建一个ctx，存储uer_id, role, token；<br>
+第二个ctx是每个服务的依赖组装ctx，它会被main创建全进程唯一实例，然后把这个ctx传给所有server，如mall中的订单server和商品server，然后下游的logic通过*引用这个实例，把它存为自己的字段，然后就可以通过这个字段访问里面的各个依赖如redis、db</p>
+<h1>uuid生成器</h1>
+<p>为什么要设计这个包：<br>
+传统数据库的主键一般是自增的123456，在分布式的环境下容易冲突，uuid全局唯一，永不冲突，而且还带表名前缀，易辨识。</p>
+<p>这是肖佬给我派的第一个开发任务，开发uuid基层设施，让每个model表能够生成自己的唯一主键。</p>
+<p>我是用Codex写的代码，肖佬给的答复是写的过于复杂，其实也确实。我自己是能理解的，但是让新人来理解确实要费神些，这种小小的中间件写简单的就行了。所以说，写简单的东西用太厉害的AI也许有失偏颇。</p>
+<p>肖佬写的很简单，就是下游提供三个通用函数，分别是标准uuid、编码后22位uuid、带前缀uuid。然后这三个函数也写的很简答，一两行可以搞定，不用搞什么写写一个生成器函数，然后再用生成器函数生成生成uuid的函数。</p>
+<p>然后logic调用层就是直接引入infra/uuid包，然后直接调用函数得到结果。不需要什么BeforeCreate自动补主键钩子，直接显示赋值就行，不能过度设计了。</p>
+<h1>为服务添加小功能的步骤</h1>
+<p>为了学习go-zero的api语法和proto语法，我自行为auth服务新增了个小功能——登出功能。下面介绍实现步骤。覆盖了从网关的.api文件到完成服务的全流程。</p>
+<p>这一段很重要，是了解全局开发流程的关键：</p>
+<p>我来说说我学到的从接收登出请求到响应登出请求的流程：我的目的是在auth服务中加入登出的功能，然后我先在.api文件中新增一个登出服务并加上了中间件（由于其它鉴权服务不依赖中间件但这个依赖，所以在网关层它从鉴权服务中独立出来），然后用goctl api的那个命令重新生成了gozero骨架（但是原有写好的功能不会消失），然后我再去写rpc服务的那个目录下的proto文件中新增登出服务，然后用goctl rpc protoc那个命令生成rpc服务中的gozero骨架（同样其它服务不会被删除）。然后我得手写网关层和rpc层的logic函数。也就是先写rpc服务的函数，这个函数接收pb中的LogoutReq结构体，按理说应该用redis黑名单功能验证token，但是这里我简写为直接通过了验证，再返回pb中的LogoutResp结构体。然后写网关层的logic，这个函数从中间件中拿到token后，把token作为参数传入pb中的LogoutReq结构体参数，然后返回刚刚写的rpc函数的pb中的LogoutResp结构体。</p>
+<p>我悟道了几点：</p>
+<p>1、网关层和rpc层用pb传输信息，二者都不知道对方的存在，并且二者的服务分类方式也不同，前者注重HTTP 层面需求，如路由前缀、中间件、标签， 后者注重业务领域，即功能内聚性。<br>
+2、我要写的也就是两个logic，其它的会自动生成我也不需要修改。<br>
+3、改掉网关层的服务分组模式后，我会用goctl生成新的代码，但是旧分组时的代码需要我手动删除。</p>
+<p>这个任务我保存在了本地分支：feat/logout/hfs，但是还没完整实现，还差具体的token验证逻辑。</p>
+<h1>中间件</h1>
+<p>我先要在auth的.api文件中的userserver组中写上中间件，也就是获取用户信息的路由绑定了一个中间件，然后在goctl api命令生成的routes.go文件中查看到user/info的路由是有个中间件的，此时我还需要写authmiddleware的实现代码，也就是app/middleware/auth_middleware.go，这个文件主要为svc/serviece_contex.go服务，中间件构造函数需要用到AuthService接口（这是直接导入了client然后直接用了，rpc的client也确实是这么用的），然后返回AuthMiddleware结构体，然后给这个结构体实现Handle函数，在Handle函数中，我写了具体的token验证逻辑，然后把user_id等信息注入contex中，然后这个ctx中的user_id等信息就可以被网关层的 logci层的函数使用或者通过proto显示传递给rpc层的logic层函数使用。在这个过程中，ServiceContext 调用auth_middleware.go 的构造函数，把 RPC 客户端注入进去，生成中间件并存入自身，供routes.go注册。该中间件拦截 HTTP 请求、验证 token、将 user_id 注入 context。网关 Logic 层从 context 取 user_id，再通过 proto 字段显式传给下游 RPC 服务。中间件只在网关层生效，不到 RPC 层。</p>
+<p>这里可以注意到，rpc层提供的下游服务，是可以直接通过client被上层网关层导入然后直接用的，唯一中间层（网关层的svc）只是把把网关层的中间件和rpc层的客户端集中起来，避免logic包重复创建，毕竟logic包很多地方都用上了ctx中的东西</p>
+<h1>读写文件tool</h1>
+<p>只是简单的在已有的tools工具集中拓展读写文件的tool，这个tools就是agent在执行任务中，可以选择性调用的工具，其它两个工具分别是对商品海选的searchProducts以及对选出来的商品进行筛选的selectBundle。</p>
+<h1>agent沙箱</h1>
+<h3 id="背景">背景</h3>
+<p>LLM 工具已支持 read_file / write_file，但当前直接基于路径读写文件，存在越权读写风险。</p>
+<p>任务</p>
+<ul>
+<li>
+<p>增加 Agent 文件工具工作目录配置，例如 workspace/agent。</p>
+<p>限制 read_file / write_file 只能访问工作目录内文件。</p>
+<p>拒绝 …、绝对路径、软链逃逸等路径。</p>
+<p>限制单文件最大读取大小。</p>
+<p>限制可写文件后缀，例如 .json、.md、.txt。</p>
+<p>增加文件工具单测。</p>
+<p>更新 LLM prompt 中关于文件路径的说明。</p>
+</li>
+</ul>
+<p>验收标准</p>
+<ul>
+<li>
+<p>读取 …/…/.env 被拒绝。</p>
+<p>写入工作目录内 recommendations/demo.md 成功。</p>
+<p>超大文件读取返回明确错误。</p>
+<p>文件工具测试覆盖正常路径和拒绝路径。</p>
+</li>
+</ul>
+<h3 id="面试回答">面试回答</h3>
+<p>1、请你先用两分钟介绍这次任务的背景、原有实现存在什么风险，以及你的整体解决方案。<br>
+答：原来的 <code>read_file</code> 和 <code>write_file</code> 会直接使用 LLM 提供的路径调用 <code>os.ReadFile</code> 和 <code>os.WriteFile</code>。由于模型输入不可信，可能通过绝对路径、<code>..</code> 路径穿越或软链接读取 <code>.env</code> 等敏感文件，甚至覆盖服务配置和源码。</p>
+<p>我的方案是增加应用层受限工作目录，所有文件路径必须是该目录下的相对路径。同时拒绝绝对路径和 <code>..</code>，解析软链接后再次检查真实路径是否仍在工作目录内。此外还限制了单文件读取大小和可写文件后缀，并补充了对应的安全测试。</p>
+<p>2、只把用户路径和工作目录用 <code>filepath.Join</code> 拼接起来，为什么仍然不安全？你是如何防止路径逃逸的？<br>
+答：<code>filepath.Join</code> 会自动清理路径，因此将工作目录和 <code>../../.env</code> 拼接后，结果可能已经位于工作目录之外。即使拒绝了 <code>..</code>，攻击者仍可能通过软链接跳转到外部目录。</p>
+<p>我的实现先进行词法校验，拒绝空路径、空字节、绝对路径、Windows 盘符和任何 <code>..</code> 路径段，同时统一处理 <code>/</code> 和 <code>\</code>。之后使用 <code>filepath.EvalSymlinks</code> 解析真实路径，再通过 <code>filepath.Rel</code> 判断目标是否仍然位于工作目录内。</p>
+<p>3、<code>EvalSymlinks</code> 要求目标路径已经存在，但 <code>write_file</code> 需要创建新文件。对于尚不存在的写入目标，你是怎么检查软链接逃逸的？<br>
+答：新文件本身不存在，所以不能直接对目标文件执行 <code>EvalSymlinks</code>。我的处理方式是从工作目录开始，逐级检查目标文件的父目录。</p>
+<p>每一级目录都通过 <code>Lstat</code> 判断类型。如果目录不存在，就在已经验证安全的父目录下创建；如果是软链接，就解析真实目标并确认它仍在工作目录内；如果不是目录，则拒绝访问。父目录全部验证通过后，再创建目标文件。如果目标文件已经存在且是软链接，还会单独解析并检查它的真实目标。</p>
+<p>4、为什么读取文件时既检查了 <code>Stat().Size()</code>，又使用 <code>io.LimitReader</code> 限制实际读取量？只做其中一个不行吗？<br>
+答：<code>Stat().Size()</code> 用于在读取前快速拒绝已经超过限制的文件，避免不必要的 I/O 和内存分配。但文件可能在 <code>Stat</code> 检查完成后或读取过程中继续增长，所以不能只依赖文件元数据。</p>
+<p>实际读取时再使用 <code>io.LimitReader(maxReadBytes+1)</code> 设置硬上限。多读取一个字节是为了判断文件是否真正超过限制。这样既能快速失败，也能防止检查和读取之间文件内容发生变化。</p>
+<p>5、既然已经在 Prompt 中告诉模型不要使用绝对路径和 <code>..</code>，为什么代码中还需要进行严格校验？<br>
+答：Prompt 对模型的限制是概率性的，不能作为安全边界。模型可能理解错误，也可能受到用户恶意输入或 Prompt Injection 的影响，因此模型生成的工具参数必须被视为不可信输入。</p>
+<p>Prompt 的作用是引导模型正确使用工具，而代码的作用是强制执行安全策略。即使模型违反 Prompt，底层文件操作也必须拒绝非法路径。</p>
+<p>6、<code>write_file</code> 为什么要限制文件后缀？具体实现时，如何处理 <code>.JSON</code> 这种大小写形式，以及 <code>report.md.exe</code> 这种多重后缀？<br>
+答：限制写入后缀是为了遵循最小权限原则。当前业务只需要保存用户偏好、推荐报告和普通文本，没有必要允许模型写入 Go 源码、Shell 脚本、服务配置或可执行文件。</p>
+<p>实现时会将配置和输入后缀统一转换成小写，因此 <code>.JSON</code> 可以匹配 <code>.json</code>。文件后缀通过 <code>filepath.Ext</code> 获取最后一段，所以 <code>report.md.exe</code> 得到的是 <code>.exe</code>，不会因为中间包含 <code>.md</code> 而绕过白名单。</p>
+<p>7、为什么没有把所有安全检查继续写在 <code>llm/tools.go</code> 里，而是单独新增了 <code>internal/filetools</code> 包？这样设计有什么好处？<br>
+答：<code>llm/tools.go</code> 的职责应该是定义 Eino 工具、注册 handler，并将工具结果返回给模型，不应该同时承担复杂的文件系统安全逻辑。</p>
+<p>将路径校验和文件读写抽到 <code>internal/filetools</code> 后，可以降低 Agent 编排和文件安全策略之间的耦合。以后修改工作目录、读取上限或软链接检查时，只需要修改这个包。同时可以直接针对 <code>Workspace</code> 编写单元测试，不需要启动 LLM 或构造完整的 ReAct Agent。</p>
+<p>8、<code>FileTools</code> 配置是如何从 <code>config.yaml</code> 一直传递到 <code>read_file</code> / <code>write_file</code> handler 的？为什么还要提供默认值？<br>
+答：<code>config.yaml</code> 首先被加载到 <code>internal/config.Config.FileTools</code>，然后 <code>ServiceContext</code> 在创建 LLM Agent 时将 <code>c.FileTools</code> 传给 <code>llm.NewAgent</code>。<code>NewAgent</code> 使用该配置创建 <code>filetools.Workspace</code> 并保存在 Agent 中。每次运行时，Agent 将 Workspace 传给 <code>businessTools</code>，最终由 <code>read_file</code> 和 <code>write_file</code> 的 handler 闭包使用。</p>
+<p>提供默认值是为了让旧部署在没有新增配置时仍然可以正常启动，同时默认就是安全状态。默认工作目录是 <code>workspace/agent</code>，最大读取大小是 1 MiB，可写后缀为 <code>.json</code>、<code>.md</code> 和 <code>.txt</code>。如果用户显式提供了无效配置，则应该尽早失败，而不是放开限制。</p>
+<p>9、你为文件工具设计了哪些测试？为什么这些测试能够证明正常路径可用，同时主要攻击路径会被拒绝？<br>
+答：正常路径测试会向 <code>recommendations/demo.md</code> 写入内容，检查写入字节数，然后重新读取并验证内容一致，证明工作目录内的正常业务功能可用。</p>
+<p>拒绝路径测试覆盖了 <code>../../.env</code>、<code>../outside.txt</code>、嵌套 <code>..</code>、Linux 绝对路径和 Windows 盘符路径。此外还测试了非法写入后缀、超大文件读取和软链接逃逸。测试不仅断言这些操作返回错误，还会在软链接写入失败后检查工作目录外没有产生文件，从而验证没有外部副作用。</p>
+<p>10、当前实现是否已经绝对安全？还存在哪些残余风险？如果安全等级进一步提高，你会怎么改进？<br>
+答：不存在绝对安全。当前方案已经降低了路径穿越和软链接逃逸风险，但路径检查和真正写入之间仍然存在 TOCTOU 竞争窗口。另外，目前只限制了读取大小，还没有限制单次写入大小、文件数量和工作目录总容量。</p>
+<p>当前工作目录也是服务级共享目录，没有按用户或会话隔离。后缀白名单只能检查文件名，不能证明文件内容安全。如果需要进一步提高安全等级，可以使用 Linux 的 <code>openat</code>、目录文件描述符和 <code>O_NOFOLLOW</code> 原子打开文件，增加写入大小和磁盘配额，并按用户或会话创建独立工作目录。部署层还可以使用低权限账号或容器挂载进行隔离。</p>
+<p>11、这个 PR 会带来哪些兼容性变化？Merger 在审核和上线时最需要关注什么？<br>
+答：这个 PR 会收紧原有文件工具行为。以前可以访问任意进程可访问路径，现在只能访问 <code>FileTools.Workspace</code> 下的相对路径。绝对路径、<code>..</code> 和软链接逃逸都会失败。超过 1 MiB 的文件默认无法读取，写入默认只允许 <code>.json</code>、<code>.md</code> 和 <code>.txt</code>。</p>
+<p>例如工作目录是 <code>workspace/agent</code> 时，模型应该传 <code>recommendations/demo.md</code>，不能传 <code>workspace/agent/recommendations/demo.md</code>。Merger 需要确认默认工作目录是否符合服务实际启动目录、运行用户是否有写权限、业务是否需要更大的读取上限或其他文件后缀。多实例部署时还需要注意本地工作目录默认不共享。</p>
+<p>12、项目要求“不要过于复杂化”。你的实现新增了独立包、配置和较多路径检查。你如何说明这不是过度设计？<br>
+答：这次新增的复杂度都有明确需求或对应的攻击风险，不是为了未来可能出现的场景提前设计。</p>
+<p>独立 <code>filetools</code> 包用于隔离安全职责和提高可测试性；配置通过项目已有的 <code>Config → ServiceContext → Agent</code> 链路注入，没有引入新的配置体系；不同路径检查分别对应绝对路径、<code>..</code>、跨平台路径和软链接逃逸，并不是重复校验。</p>
+<p>同时我也控制了实现范围，没有引入完整虚拟文件系统、复杂权限模型、第三方依赖或 Linux 专属的 <code>openat</code> 封装。当前方案主要使用 Go 标准库，在安全性、可维护性和实现成本之间做了适合项目当前阶段的取舍。</p>
+<h1>request封装</h1>
+<h2 id="背景-2">背景</h2>
+<p>目前项目中用户身份和请求信息主要通过 <code>context.Context</code> 传递，包括：</p>
+<ul>
+<li>用户 Token</li>
+<li>用户 ID</li>
+<li>用户角色</li>
+<li>Authorization 等请求头</li>
+<li>Request ID、客户端 IP、User-Agent 等业务上下文</li>
+</ul>
+<p>现有代码通常直接调用 <code>ctx.Value(&quot;user_id&quot;)</code>、<code>ctx.Value(&quot;token&quot;)</code> 获取数据，存<br>
+在以下问题：</p>
+<ol>
+<li>
+<p>Context Key 和类型断言分散，容易出现拼写或类型错误。</p>
+</li>
+<li>
+<p>各业务模块需要重复编写解析逻辑。</p>
+</li>
+<li>
+<p>后续增加请求级字段时，需要修改多个业务模块。</p>
+</li>
+<li>
+<p>直接使用字符串作为 Context Key 容易产生冲突。</p>
+</li>
+</ol>
+<p>这个任务主要目的是让各拦截器，中间件等在读取ctx中的目标字段时不用自己传key，因为自己容易写错，所以request包提供统一存取ctx中变量的方法。</p>
+<p>首先我得明确，infra下的拦截器是给grpc用于验证的，cmd中的中间件是给HTTP用于验证的，二者的验证互不相关。</p>
+<p>信息注入Context和从Context中读取信息有说法的。</p>
+<p>每次业务（拦截器、中间件等）要往Contex中注入时，会先克隆一份Context，然后往克隆体中写，每次读也是从最后的克隆体中找，找不到再往之前的找。<br>
+然后这里就存在一个私有的contextKey，用于在Context中存有request信息的一个唯一标识。</p>
+<p>我不得不再提一下server拦截器（auth_interceptor）和clietn拦截器（client_interceptor），它们在grpc的请求链路中职责不同，client只负责把当前ctx信息注入metadata（搬运），而server拦截器负责验证身份信息，然后把身份信息注入ctx</p>
+<p><strong>面试回答</strong></p>
+<h2 id="1-为什么要封装-infra-request，只使用强类型-Context-Key-不够吗？">1. 为什么要封装 <code>infra/request</code>，只使用强类型 Context Key 不够吗？</h2>
+<p>标准答案：</p>
+<blockquote>
+<p>原来的问题不只是字符串 Key 可能冲突，还包括请求字段分散、类型断言重复</p>
+<p>包内私有的强类型 Key 确实可以解决 Key 冲突，但如果 UserID、Token、Role 仍然使用多个独立 Key，业务代码还是需要分别读取和断言，新增字段时也要修改多个地方。</p>
+</blockquote>
+<h2 id="2-如何保证-Context-中的-Request-不会被业务代码修改？">2. 如何保证 Context 中的 <code>Request</code> 不会被业务代码修改？</h2>
+<p>标准答案：</p>
+<blockquote>
+<p>我使用了防御性复制。</p>
+<p><code>NewContext</code> 注入时不会直接保存调用方传入的指针，而是先复制一份；<code>FromContext</code> 读取时也不会返回内部指针，而是再次返回副本。</p>
+<p>另外，只复制结构体还不够，因为 <code>Headers</code> 是 map，结构体浅拷贝后仍然共享同一个底层 map，所以还需要单独复制 Header map。</p>
+<p>最终通过“注入时复制、读取时复制、map 深拷贝”，保证调用方修改原对象或读取结果时，都不会影响 Context 内部保存的数据。这里实现的是防御性不可变。</p>
+</blockquote>
+<h2 id="3-为什么请求解析层不直接校验-JWT？">3. 为什么请求解析层不直接校验 JWT？</h2>
+<p>标准答案：</p>
+<blockquote>
+<p>我把 Token 提取和 Token 校验分成了两个职责。</p>
+<p>这样 <code>infra/request</code> 不需要依赖密钥和认证配置，可以降低耦合，也避免 HTTP 和 gRPC 重复实现 JWT 校验。</p>
+<p>还有一个重要点是，UserID 和 Role 不能直接信任客户端 Header，而应该在 Token 校验成功后，使用认证结果写入 Request，保证身份信息来自可信链路。</p>
+</blockquote>
+<h2 id="4-为什么请求头必须使用白名单，不能全部透传？">4. 为什么请求头必须使用白名单，不能全部透传？</h2>
+<p>标准答案：</p>
+<blockquote>
+<p>HTTP Header 中可能包含 Cookie、Session、内部鉴权信息和代理字段。如果全部保存并自动传给下游，会扩大敏感信息传播范围，也可能让客户端伪造内部 Header。</p>
+<p>因此我采用最小白名单，只保存业务明确需要的字段，向下游主要透传 Authorization 和 Request ID。UserID、Role 不从客户端 Header 透传，而是由下游重新验证 Token。</p>
+<p>对重复 Authorization，我选择直接拒绝。因为不同代理或框架可能分别取第一个、最后一个或合并值，导致各层校验的 Token 不一致。</p>
+<p>gRPC 写入 metadata 时使用 <code>Set</code> 而不是不断 <code>Append</code>，确保多次经过拦截器后也只有一个 Authorization。</p>
+</blockquote>
+<h1>memory包</h1>
+<h3 id="前言">前言</h3>
+<p>由于看许长勇写的那个被我接的issue，让我更通透的了解到了memory包，也许我可以在简历上说这个包是我开发的，嘻嘻</p>
+<h3 id="描述">描述</h3>
+<p>负责推荐 Agent 的<strong>会话记忆模块</strong>设计与实现。解决 LLM 在多轮对话中无法感知历史上下文的痛点，设计接口-实现分离的记忆管理层，支持 Redis 分布式存储与进程内降级，并通过读写分离确保 LLM/规则双链路在降级场景下的历史完整性。</p>
+<h3 id="为什么要这个包">为什么要这个包</h3>
+<p>用户与agent的对话需要上下文，不然用户第二轮对话说“把刚才那个键盘换成好一点的”，agent就不知道啥意思。</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>需求</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>多轮对话</td>
+<td>LLM 需要通过历史理解指代、比较、替换等上下文依赖</td>
+</tr>
+<tr>
+<td>降级不丢历史</td>
+<td>LLM 失败走规则兜底后，下一轮 LLM 恢复了也要看到完整上下文</td>
+</tr>
+<tr>
+<td>跨请求持久化</td>
+<td>HTTP 是无状态的，同一用户两次请求间需要外部存储桥接</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="怎么加进去（只加入LLM链路）">怎么加进去（只加入LLM链路）</h3>
+<h4 id="接口先行——只暴露三个方法">接口先行——只暴露三个方法</h4>
+<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="comment">// memory/memory.go</span></span><br><span class="line"><span class="keyword">type</span> Manager <span class="keyword">interface</span> &#123;</span><br><span class="line">    Append(ctx, conversationID, msgs...)    <span class="comment">// 追加消息</span></span><br><span class="line">    History(ctx, conversationID, limit)     <span class="comment">// 读最近 N 条</span></span><br><span class="line">    Clear(ctx, conversationID)              <span class="comment">// 清空会话</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>刻意克制——不要会话元数据、不要按角色过滤、不要分页。推荐场景只需要&quot;追加问答对、读取窗口、清空&quot;，多一个方法都是过度设计。</p>
+<h4 id="双实现——生产-开发自动切换">双实现——生产/开发自动切换</h4>
+<p>Manager 接口实现(二选一)<br>
+├── InMemory  ← 没配 Redis 时用，进程内 map，重启丢失<br>
+└── Redis     ← 配了 Redis 用，跨实例共享，AOF 持久化，TTL 自动过期</p>
+<p>两个实现共享同一套 [encodeMessage](vscode-file://vscode-app/d:/韩/下载的软件/vscode/Microsoft VS Code/e4c7e7b1d6/resources/app/out/vs/code/electron-browser/workbench/workbench.html)/[decodeMessage](vscode-file://vscode-app/d:/韩/下载的软件/vscode/Microsoft VS Code/e4c7e7b1d6/resources/app/out/vs/code/electron-browser/workbench/workbench.html)（JSON 编解码），所有行为用例在两个实现上交叉测试，保证语义一致。</p>
+<h4 id="依赖注入">依赖注入</h4>
+<p>在service_context中New一个Agent的时候，把memory加进去</p>
+<h3 id="简历具体写：">简历具体写：</h3>
+<p>• 设计多轮对话记忆管理模块，抽象 3 方法 Manager 接口，<br>
+基于策略模式提供 Redis/InMemory 双实现，支持配置驱动的自动降级</p>
+<p>• Redis 实现采用 Pipeline 原子写入（RPUSH + LTRIM + EXPIRE），<br>
+保障消息追加、窗口截断、TTL 刷新的语义一致性；<br>
+消息窗口强制对齐偶数，避免跨 QA 对截断</p>
+<p>• 采用读写分离架构：编排层统一写记忆，LLM Agent 单侧读历史，<br>
+规则兜底链路不依赖记忆，确保降级路径历史无空洞</p>
+<p>• Key 设计为 userID + conversationID 复合维度，实现用户级数据隔离；<br>
+编解码层通过 JSON 反序列化保证深拷贝语义，防止指针污染</p>
+<p>• 基于 miniredis 实现双实现交叉测试，所有行为用例跨 InMemory/Redis 一致验证</p>
+<h4 id="问答">问答</h4>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>追问</th>
+<th>应答方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>为什么只有 3 个方法？</td>
+<td>推荐场景不需要分页、元数据、角色过滤，克制设计避免过度抽象</td>
+</tr>
+<tr>
+<td>History 失败了怎么办？</td>
+<td>返回空切片不报错——历史是增强信息，不是必需输入，降级为单轮推荐</td>
+</tr>
+<tr>
+<td>怎么保证降级不丢历史？</td>
+<td>写入在 Service 层（不在 Agent 内），无论 LLM 成功还是规则兜底都统一写入</td>
+</tr>
+<tr>
+<td>消息存了什么？</td>
+<td>只存原始 Query + 最终 Summary，工具调用细节不记忆，避免污染上下文窗口</td>
+</tr>
+<tr>
+<td>InMemory 和 Redis 行为不一致怎么办？</td>
+<td>同一套测试用例在两套实现上交叉跑，[miniredis](vscode-file://vscode-app/d:/韩/下载的软件/vscode/Microsoft VS Code/e4c7e7b1d6/resources/app/out/vs/code/electron-browser/workbench/workbench.html) 模拟真实 Redis 环境</td>
+</tr>
+</tbody>
+</table></div>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>go</tag>
+        <tag>Sim</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>claude code 拆解</title>
     <url>/2026/09/16/claude-code-%E6%8B%86%E8%A7%A3/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -372,255 +621,6 @@
       </tags>
   </entry>
   <entry>
-    <title>Sim开发日记</title>
-    <url>/2026/07/16/Sim%E5%BC%80%E5%8F%91%E6%97%A5%E8%AE%B0/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>要学的基础内容都已经过完了，接下来得上手做了，知行合一，以致良知。</p>
-<p>先从简单的issue开始。</p>
-<h1>请求打进到得到响应的链路</h1>
-<p>以用户登录为例：</p>
-<div class="code-container" code-lang="Plaintext"><div class="codebox"><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">┌─ 文件1: username_login_handler.go ──────────────────────────┐</span><br><span class="line">│  HTTP 入口，解析 JSON → 调用文件2                              │</span><br><span class="line">│  l := auth.NewUsernameLoginLogic(ctx, svcCtx)                │</span><br><span class="line">│  resp, err := l.UsernameLogin(in)   // → types.LoginResp     │</span><br><span class="line">└──────────────┬───────────────────────────────────────────────┘</span><br><span class="line">               │</span><br><span class="line">┌─ 文件2: cmd/app/.../username_login_logic.go ─────────────────┐</span><br><span class="line">│  HTTP Logic，类型转换（types.UsernameLoginReq → pb.UsernameLoginReq）│</span><br><span class="line">│  rpcResp, err := l.svcCtx.AuthClient.UsernameLogin(...)      │</span><br><span class="line">│  return &amp;types.LoginResp&#123;Token: rpcResp.Token, ...&#125;          │</span><br><span class="line">└──────────────┬───────────────────────────────────────────────┘</span><br><span class="line">               │ 通过 AuthService 接口调用</span><br><span class="line">┌─ 文件3: auth_service.go (client 包装) ───────────────────────┐</span><br><span class="line">│  defaultAuthService.UsernameLogin()                          │</span><br><span class="line">│  → pb.NewAuthServiceClient(m.cli.Conn()).UsernameLogin()     │</span><br><span class="line">│  → 序列化请求，通过 gRPC 发到 auth-rpc 服务端                  │</span><br><span class="line">│  → 返回值类型: *pb.LoginResp                                 │</span><br><span class="line">└──────────────┬─── gRPC 网络 ───┬─────────────────────────────┘</span><br><span class="line">               │                  │</span><br><span class="line">┌─ 文件4: auth_service_server.go ──────────────────────────────┐</span><br><span class="line">│  gRPC Server 骨架，反序列化 → 调用文件5                        │</span><br><span class="line">│  l := authservicelogic.NewUsernameLoginLogic(ctx, s.svcCtx)  │</span><br><span class="line">│  return l.UsernameLogin(in)   // → *pb.LoginResp             │</span><br><span class="line">└──────────────┬───────────────────────────────────────────────┘</span><br><span class="line">               │</span><br><span class="line">┌─ 文件5: username_login_logic.go (核心实现) ───────────────────┐</span><br><span class="line">│  查数据库 → 验密码 → 生成 JWT                                  │</span><br><span class="line">│  return &amp;pb.LoginResp&#123;UserId: ..., Token: ..., Role: ...&#125;    │</span><br><span class="line">└──────────────────────────────────────────────────────────────┘</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>关键观察：文件3中 <code>pb.NewAuthServiceClient(m.cli.Conn()).UsernameLogin()</code> 返回的就是 <code>(*pb.LoginResp, error)</code>——而文件5恰好也返回 <code>(*pb.LoginResp, error)</code>。这不是巧合，是因为 <strong>gRPC 框架通过 proto 文件保证了客户端存根和服务端骨架使用相同的消息类型</strong>。文件3的客户端存根和服务端文件4+5用同一个 <code>pb.LoginResp</code>，所以链路两端的类型天然对齐。</p>
-<h1>context.context与svc.ServiceContext区分</h1>
-<p>第一个ctx是请求中的ctx，每个请求都会新建一个ctx，存储uer_id, role, token；<br>
-第二个ctx是每个服务的依赖组装ctx，它会被main创建全进程唯一实例，然后把这个ctx传给所有server，如mall中的订单server和商品server，然后下游的logic通过*引用这个实例，把它存为自己的字段，然后就可以通过这个字段访问里面的各个依赖如redis、db</p>
-<h1>uuid生成器</h1>
-<p>为什么要设计这个包：<br>
-传统数据库的主键一般是自增的123456，在分布式的环境下容易冲突，uuid全局唯一，永不冲突，而且还带表名前缀，易辨识。</p>
-<p>这是肖佬给我派的第一个开发任务，开发uuid基层设施，让每个model表能够生成自己的唯一主键。</p>
-<p>我是用Codex写的代码，肖佬给的答复是写的过于复杂，其实也确实。我自己是能理解的，但是让新人来理解确实要费神些，这种小小的中间件写简单的就行了。所以说，写简单的东西用太厉害的AI也许有失偏颇。</p>
-<p>肖佬写的很简单，就是下游提供三个通用函数，分别是标准uuid、编码后22位uuid、带前缀uuid。然后这三个函数也写的很简答，一两行可以搞定，不用搞什么写写一个生成器函数，然后再用生成器函数生成生成uuid的函数。</p>
-<p>然后logic调用层就是直接引入infra/uuid包，然后直接调用函数得到结果。不需要什么BeforeCreate自动补主键钩子，直接显示赋值就行，不能过度设计了。</p>
-<h1>为服务添加小功能的步骤</h1>
-<p>为了学习go-zero的api语法和proto语法，我自行为auth服务新增了个小功能——登出功能。下面介绍实现步骤。覆盖了从网关的.api文件到完成服务的全流程。</p>
-<p>这一段很重要，是了解全局开发流程的关键：</p>
-<p>我来说说我学到的从接收登出请求到响应登出请求的流程：我的目的是在auth服务中加入登出的功能，然后我先在.api文件中新增一个登出服务并加上了中间件（由于其它鉴权服务不依赖中间件但这个依赖，所以在网关层它从鉴权服务中独立出来），然后用goctl api的那个命令重新生成了gozero骨架（但是原有写好的功能不会消失），然后我再去写rpc服务的那个目录下的proto文件中新增登出服务，然后用goctl rpc protoc那个命令生成rpc服务中的gozero骨架（同样其它服务不会被删除）。然后我得手写网关层和rpc层的logic函数。也就是先写rpc服务的函数，这个函数接收pb中的LogoutReq结构体，按理说应该用redis黑名单功能验证token，但是这里我简写为直接通过了验证，再返回pb中的LogoutResp结构体。然后写网关层的logic，这个函数从中间件中拿到token后，把token作为参数传入pb中的LogoutReq结构体参数，然后返回刚刚写的rpc函数的pb中的LogoutResp结构体。</p>
-<p>我悟道了几点：</p>
-<p>1、网关层和rpc层用pb传输信息，二者都不知道对方的存在，并且二者的服务分类方式也不同，前者注重HTTP 层面需求，如路由前缀、中间件、标签， 后者注重业务领域，即功能内聚性。<br>
-2、我要写的也就是两个logic，其它的会自动生成我也不需要修改。<br>
-3、改掉网关层的服务分组模式后，我会用goctl生成新的代码，但是旧分组时的代码需要我手动删除。</p>
-<p>这个任务我保存在了本地分支：feat/logout/hfs，但是还没完整实现，还差具体的token验证逻辑。</p>
-<h1>中间件</h1>
-<p>我先要在auth的.api文件中的userserver组中写上中间件，也就是获取用户信息的路由绑定了一个中间件，然后在goctl api命令生成的routes.go文件中查看到user/info的路由是有个中间件的，此时我还需要写authmiddleware的实现代码，也就是app/middleware/auth_middleware.go，这个文件主要为svc/serviece_contex.go服务，中间件构造函数需要用到AuthService接口（这是直接导入了client然后直接用了，rpc的client也确实是这么用的），然后返回AuthMiddleware结构体，然后给这个结构体实现Handle函数，在Handle函数中，我写了具体的token验证逻辑，然后把user_id等信息注入contex中，然后这个ctx中的user_id等信息就可以被网关层的 logci层的函数使用或者通过proto显示传递给rpc层的logic层函数使用。在这个过程中，ServiceContext 调用auth_middleware.go 的构造函数，把 RPC 客户端注入进去，生成中间件并存入自身，供routes.go注册。该中间件拦截 HTTP 请求、验证 token、将 user_id 注入 context。网关 Logic 层从 context 取 user_id，再通过 proto 字段显式传给下游 RPC 服务。中间件只在网关层生效，不到 RPC 层。</p>
-<p>这里可以注意到，rpc层提供的下游服务，是可以直接通过client被上层网关层导入然后直接用的，唯一中间层（网关层的svc）只是把把网关层的中间件和rpc层的客户端集中起来，避免logic包重复创建，毕竟logic包很多地方都用上了ctx中的东西</p>
-<h1>读写文件tool</h1>
-<p>只是简单的在已有的tools工具集中拓展读写文件的tool，这个tools就是agent在执行任务中，可以选择性调用的工具，其它两个工具分别是对商品海选的searchProducts以及对选出来的商品进行筛选的selectBundle。</p>
-<h1>agent沙箱</h1>
-<h3 id="背景">背景</h3>
-<p>LLM 工具已支持 read_file / write_file，但当前直接基于路径读写文件，存在越权读写风险。</p>
-<p>任务</p>
-<ul>
-<li>
-<p>增加 Agent 文件工具工作目录配置，例如 workspace/agent。</p>
-<p>限制 read_file / write_file 只能访问工作目录内文件。</p>
-<p>拒绝 …、绝对路径、软链逃逸等路径。</p>
-<p>限制单文件最大读取大小。</p>
-<p>限制可写文件后缀，例如 .json、.md、.txt。</p>
-<p>增加文件工具单测。</p>
-<p>更新 LLM prompt 中关于文件路径的说明。</p>
-</li>
-</ul>
-<p>验收标准</p>
-<ul>
-<li>
-<p>读取 …/…/.env 被拒绝。</p>
-<p>写入工作目录内 recommendations/demo.md 成功。</p>
-<p>超大文件读取返回明确错误。</p>
-<p>文件工具测试覆盖正常路径和拒绝路径。</p>
-</li>
-</ul>
-<h3 id="面试回答">面试回答</h3>
-<p>1、请你先用两分钟介绍这次任务的背景、原有实现存在什么风险，以及你的整体解决方案。<br>
-答：原来的 <code>read_file</code> 和 <code>write_file</code> 会直接使用 LLM 提供的路径调用 <code>os.ReadFile</code> 和 <code>os.WriteFile</code>。由于模型输入不可信，可能通过绝对路径、<code>..</code> 路径穿越或软链接读取 <code>.env</code> 等敏感文件，甚至覆盖服务配置和源码。</p>
-<p>我的方案是增加应用层受限工作目录，所有文件路径必须是该目录下的相对路径。同时拒绝绝对路径和 <code>..</code>，解析软链接后再次检查真实路径是否仍在工作目录内。此外还限制了单文件读取大小和可写文件后缀，并补充了对应的安全测试。</p>
-<p>2、只把用户路径和工作目录用 <code>filepath.Join</code> 拼接起来，为什么仍然不安全？你是如何防止路径逃逸的？<br>
-答：<code>filepath.Join</code> 会自动清理路径，因此将工作目录和 <code>../../.env</code> 拼接后，结果可能已经位于工作目录之外。即使拒绝了 <code>..</code>，攻击者仍可能通过软链接跳转到外部目录。</p>
-<p>我的实现先进行词法校验，拒绝空路径、空字节、绝对路径、Windows 盘符和任何 <code>..</code> 路径段，同时统一处理 <code>/</code> 和 <code>\</code>。之后使用 <code>filepath.EvalSymlinks</code> 解析真实路径，再通过 <code>filepath.Rel</code> 判断目标是否仍然位于工作目录内。</p>
-<p>3、<code>EvalSymlinks</code> 要求目标路径已经存在，但 <code>write_file</code> 需要创建新文件。对于尚不存在的写入目标，你是怎么检查软链接逃逸的？<br>
-答：新文件本身不存在，所以不能直接对目标文件执行 <code>EvalSymlinks</code>。我的处理方式是从工作目录开始，逐级检查目标文件的父目录。</p>
-<p>每一级目录都通过 <code>Lstat</code> 判断类型。如果目录不存在，就在已经验证安全的父目录下创建；如果是软链接，就解析真实目标并确认它仍在工作目录内；如果不是目录，则拒绝访问。父目录全部验证通过后，再创建目标文件。如果目标文件已经存在且是软链接，还会单独解析并检查它的真实目标。</p>
-<p>4、为什么读取文件时既检查了 <code>Stat().Size()</code>，又使用 <code>io.LimitReader</code> 限制实际读取量？只做其中一个不行吗？<br>
-答：<code>Stat().Size()</code> 用于在读取前快速拒绝已经超过限制的文件，避免不必要的 I/O 和内存分配。但文件可能在 <code>Stat</code> 检查完成后或读取过程中继续增长，所以不能只依赖文件元数据。</p>
-<p>实际读取时再使用 <code>io.LimitReader(maxReadBytes+1)</code> 设置硬上限。多读取一个字节是为了判断文件是否真正超过限制。这样既能快速失败，也能防止检查和读取之间文件内容发生变化。</p>
-<p>5、既然已经在 Prompt 中告诉模型不要使用绝对路径和 <code>..</code>，为什么代码中还需要进行严格校验？<br>
-答：Prompt 对模型的限制是概率性的，不能作为安全边界。模型可能理解错误，也可能受到用户恶意输入或 Prompt Injection 的影响，因此模型生成的工具参数必须被视为不可信输入。</p>
-<p>Prompt 的作用是引导模型正确使用工具，而代码的作用是强制执行安全策略。即使模型违反 Prompt，底层文件操作也必须拒绝非法路径。</p>
-<p>6、<code>write_file</code> 为什么要限制文件后缀？具体实现时，如何处理 <code>.JSON</code> 这种大小写形式，以及 <code>report.md.exe</code> 这种多重后缀？<br>
-答：限制写入后缀是为了遵循最小权限原则。当前业务只需要保存用户偏好、推荐报告和普通文本，没有必要允许模型写入 Go 源码、Shell 脚本、服务配置或可执行文件。</p>
-<p>实现时会将配置和输入后缀统一转换成小写，因此 <code>.JSON</code> 可以匹配 <code>.json</code>。文件后缀通过 <code>filepath.Ext</code> 获取最后一段，所以 <code>report.md.exe</code> 得到的是 <code>.exe</code>，不会因为中间包含 <code>.md</code> 而绕过白名单。</p>
-<p>7、为什么没有把所有安全检查继续写在 <code>llm/tools.go</code> 里，而是单独新增了 <code>internal/filetools</code> 包？这样设计有什么好处？<br>
-答：<code>llm/tools.go</code> 的职责应该是定义 Eino 工具、注册 handler，并将工具结果返回给模型，不应该同时承担复杂的文件系统安全逻辑。</p>
-<p>将路径校验和文件读写抽到 <code>internal/filetools</code> 后，可以降低 Agent 编排和文件安全策略之间的耦合。以后修改工作目录、读取上限或软链接检查时，只需要修改这个包。同时可以直接针对 <code>Workspace</code> 编写单元测试，不需要启动 LLM 或构造完整的 ReAct Agent。</p>
-<p>8、<code>FileTools</code> 配置是如何从 <code>config.yaml</code> 一直传递到 <code>read_file</code> / <code>write_file</code> handler 的？为什么还要提供默认值？<br>
-答：<code>config.yaml</code> 首先被加载到 <code>internal/config.Config.FileTools</code>，然后 <code>ServiceContext</code> 在创建 LLM Agent 时将 <code>c.FileTools</code> 传给 <code>llm.NewAgent</code>。<code>NewAgent</code> 使用该配置创建 <code>filetools.Workspace</code> 并保存在 Agent 中。每次运行时，Agent 将 Workspace 传给 <code>businessTools</code>，最终由 <code>read_file</code> 和 <code>write_file</code> 的 handler 闭包使用。</p>
-<p>提供默认值是为了让旧部署在没有新增配置时仍然可以正常启动，同时默认就是安全状态。默认工作目录是 <code>workspace/agent</code>，最大读取大小是 1 MiB，可写后缀为 <code>.json</code>、<code>.md</code> 和 <code>.txt</code>。如果用户显式提供了无效配置，则应该尽早失败，而不是放开限制。</p>
-<p>9、你为文件工具设计了哪些测试？为什么这些测试能够证明正常路径可用，同时主要攻击路径会被拒绝？<br>
-答：正常路径测试会向 <code>recommendations/demo.md</code> 写入内容，检查写入字节数，然后重新读取并验证内容一致，证明工作目录内的正常业务功能可用。</p>
-<p>拒绝路径测试覆盖了 <code>../../.env</code>、<code>../outside.txt</code>、嵌套 <code>..</code>、Linux 绝对路径和 Windows 盘符路径。此外还测试了非法写入后缀、超大文件读取和软链接逃逸。测试不仅断言这些操作返回错误，还会在软链接写入失败后检查工作目录外没有产生文件，从而验证没有外部副作用。</p>
-<p>10、当前实现是否已经绝对安全？还存在哪些残余风险？如果安全等级进一步提高，你会怎么改进？<br>
-答：不存在绝对安全。当前方案已经降低了路径穿越和软链接逃逸风险，但路径检查和真正写入之间仍然存在 TOCTOU 竞争窗口。另外，目前只限制了读取大小，还没有限制单次写入大小、文件数量和工作目录总容量。</p>
-<p>当前工作目录也是服务级共享目录，没有按用户或会话隔离。后缀白名单只能检查文件名，不能证明文件内容安全。如果需要进一步提高安全等级，可以使用 Linux 的 <code>openat</code>、目录文件描述符和 <code>O_NOFOLLOW</code> 原子打开文件，增加写入大小和磁盘配额，并按用户或会话创建独立工作目录。部署层还可以使用低权限账号或容器挂载进行隔离。</p>
-<p>11、这个 PR 会带来哪些兼容性变化？Merger 在审核和上线时最需要关注什么？<br>
-答：这个 PR 会收紧原有文件工具行为。以前可以访问任意进程可访问路径，现在只能访问 <code>FileTools.Workspace</code> 下的相对路径。绝对路径、<code>..</code> 和软链接逃逸都会失败。超过 1 MiB 的文件默认无法读取，写入默认只允许 <code>.json</code>、<code>.md</code> 和 <code>.txt</code>。</p>
-<p>例如工作目录是 <code>workspace/agent</code> 时，模型应该传 <code>recommendations/demo.md</code>，不能传 <code>workspace/agent/recommendations/demo.md</code>。Merger 需要确认默认工作目录是否符合服务实际启动目录、运行用户是否有写权限、业务是否需要更大的读取上限或其他文件后缀。多实例部署时还需要注意本地工作目录默认不共享。</p>
-<p>12、项目要求“不要过于复杂化”。你的实现新增了独立包、配置和较多路径检查。你如何说明这不是过度设计？<br>
-答：这次新增的复杂度都有明确需求或对应的攻击风险，不是为了未来可能出现的场景提前设计。</p>
-<p>独立 <code>filetools</code> 包用于隔离安全职责和提高可测试性；配置通过项目已有的 <code>Config → ServiceContext → Agent</code> 链路注入，没有引入新的配置体系；不同路径检查分别对应绝对路径、<code>..</code>、跨平台路径和软链接逃逸，并不是重复校验。</p>
-<p>同时我也控制了实现范围，没有引入完整虚拟文件系统、复杂权限模型、第三方依赖或 Linux 专属的 <code>openat</code> 封装。当前方案主要使用 Go 标准库，在安全性、可维护性和实现成本之间做了适合项目当前阶段的取舍。</p>
-<h1>request封装</h1>
-<h2 id="背景-2">背景</h2>
-<p>目前项目中用户身份和请求信息主要通过 <code>context.Context</code> 传递，包括：</p>
-<ul>
-<li>用户 Token</li>
-<li>用户 ID</li>
-<li>用户角色</li>
-<li>Authorization 等请求头</li>
-<li>Request ID、客户端 IP、User-Agent 等业务上下文</li>
-</ul>
-<p>现有代码通常直接调用 <code>ctx.Value(&quot;user_id&quot;)</code>、<code>ctx.Value(&quot;token&quot;)</code> 获取数据，存<br>
-在以下问题：</p>
-<ol>
-<li>
-<p>Context Key 和类型断言分散，容易出现拼写或类型错误。</p>
-</li>
-<li>
-<p>各业务模块需要重复编写解析逻辑。</p>
-</li>
-<li>
-<p>后续增加请求级字段时，需要修改多个业务模块。</p>
-</li>
-<li>
-<p>直接使用字符串作为 Context Key 容易产生冲突。</p>
-</li>
-</ol>
-<p>这个任务主要目的是让各拦截器，中间件等在读取ctx中的目标字段时不用自己传key，因为自己容易写错，所以request包提供统一存取ctx中变量的方法。</p>
-<p>首先我得明确，infra下的拦截器是给grpc用于验证的，cmd中的中间件是给HTTP用于验证的，二者的验证互不相关。</p>
-<p>信息注入Context和从Context中读取信息有说法的。</p>
-<p>每次业务（拦截器、中间件等）要往Contex中注入时，会先克隆一份Context，然后往克隆体中写，每次读也是从最后的克隆体中找，找不到再往之前的找。<br>
-然后这里就存在一个私有的contextKey，用于在Context中存有request信息的一个唯一标识。</p>
-<p>我不得不再提一下server拦截器（auth_interceptor）和clietn拦截器（client_interceptor），它们在grpc的请求链路中职责不同，client只负责把当前ctx信息注入metadata（搬运），而server拦截器负责验证身份信息，然后把身份信息注入ctx</p>
-<p><strong>面试回答</strong></p>
-<h2 id="1-为什么要封装-infra-request，只使用强类型-Context-Key-不够吗？">1. 为什么要封装 <code>infra/request</code>，只使用强类型 Context Key 不够吗？</h2>
-<p>标准答案：</p>
-<blockquote>
-<p>原来的问题不只是字符串 Key 可能冲突，还包括请求字段分散、类型断言重复</p>
-<p>包内私有的强类型 Key 确实可以解决 Key 冲突，但如果 UserID、Token、Role 仍然使用多个独立 Key，业务代码还是需要分别读取和断言，新增字段时也要修改多个地方。</p>
-</blockquote>
-<h2 id="2-如何保证-Context-中的-Request-不会被业务代码修改？">2. 如何保证 Context 中的 <code>Request</code> 不会被业务代码修改？</h2>
-<p>标准答案：</p>
-<blockquote>
-<p>我使用了防御性复制。</p>
-<p><code>NewContext</code> 注入时不会直接保存调用方传入的指针，而是先复制一份；<code>FromContext</code> 读取时也不会返回内部指针，而是再次返回副本。</p>
-<p>另外，只复制结构体还不够，因为 <code>Headers</code> 是 map，结构体浅拷贝后仍然共享同一个底层 map，所以还需要单独复制 Header map。</p>
-<p>最终通过“注入时复制、读取时复制、map 深拷贝”，保证调用方修改原对象或读取结果时，都不会影响 Context 内部保存的数据。这里实现的是防御性不可变。</p>
-</blockquote>
-<h2 id="3-为什么请求解析层不直接校验-JWT？">3. 为什么请求解析层不直接校验 JWT？</h2>
-<p>标准答案：</p>
-<blockquote>
-<p>我把 Token 提取和 Token 校验分成了两个职责。</p>
-<p>这样 <code>infra/request</code> 不需要依赖密钥和认证配置，可以降低耦合，也避免 HTTP 和 gRPC 重复实现 JWT 校验。</p>
-<p>还有一个重要点是，UserID 和 Role 不能直接信任客户端 Header，而应该在 Token 校验成功后，使用认证结果写入 Request，保证身份信息来自可信链路。</p>
-</blockquote>
-<h2 id="4-为什么请求头必须使用白名单，不能全部透传？">4. 为什么请求头必须使用白名单，不能全部透传？</h2>
-<p>标准答案：</p>
-<blockquote>
-<p>HTTP Header 中可能包含 Cookie、Session、内部鉴权信息和代理字段。如果全部保存并自动传给下游，会扩大敏感信息传播范围，也可能让客户端伪造内部 Header。</p>
-<p>因此我采用最小白名单，只保存业务明确需要的字段，向下游主要透传 Authorization 和 Request ID。UserID、Role 不从客户端 Header 透传，而是由下游重新验证 Token。</p>
-<p>对重复 Authorization，我选择直接拒绝。因为不同代理或框架可能分别取第一个、最后一个或合并值，导致各层校验的 Token 不一致。</p>
-<p>gRPC 写入 metadata 时使用 <code>Set</code> 而不是不断 <code>Append</code>，确保多次经过拦截器后也只有一个 Authorization。</p>
-</blockquote>
-<h1>memory包</h1>
-<h3 id="前言">前言</h3>
-<p>由于看许长勇写的那个被我接的issue，让我更通透的了解到了memory包，也许我可以在简历上说这个包是我开发的，嘻嘻</p>
-<h3 id="描述">描述</h3>
-<p>负责推荐 Agent 的<strong>会话记忆模块</strong>设计与实现。解决 LLM 在多轮对话中无法感知历史上下文的痛点，设计接口-实现分离的记忆管理层，支持 Redis 分布式存储与进程内降级，并通过读写分离确保 LLM/规则双链路在降级场景下的历史完整性。</p>
-<h3 id="为什么要这个包">为什么要这个包</h3>
-<p>用户与agent的对话需要上下文，不然用户第二轮对话说“把刚才那个键盘换成好一点的”，agent就不知道啥意思。</p>
-<div class="table-container"><table>
-<thead>
-<tr>
-<th>需求</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>多轮对话</td>
-<td>LLM 需要通过历史理解指代、比较、替换等上下文依赖</td>
-</tr>
-<tr>
-<td>降级不丢历史</td>
-<td>LLM 失败走规则兜底后，下一轮 LLM 恢复了也要看到完整上下文</td>
-</tr>
-<tr>
-<td>跨请求持久化</td>
-<td>HTTP 是无状态的，同一用户两次请求间需要外部存储桥接</td>
-</tr>
-</tbody>
-</table></div>
-<h3 id="怎么加进去（只加入LLM链路）">怎么加进去（只加入LLM链路）</h3>
-<h4 id="接口先行——只暴露三个方法">接口先行——只暴露三个方法</h4>
-<div class="code-container" code-lang="Go"><div class="codebox"><figure class="highlight go"><table><tr><td class="code"><pre><span class="line"><span class="comment">// memory/memory.go</span></span><br><span class="line"><span class="keyword">type</span> Manager <span class="keyword">interface</span> &#123;</span><br><span class="line">    Append(ctx, conversationID, msgs...)    <span class="comment">// 追加消息</span></span><br><span class="line">    History(ctx, conversationID, limit)     <span class="comment">// 读最近 N 条</span></span><br><span class="line">    Clear(ctx, conversationID)              <span class="comment">// 清空会话</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>刻意克制——不要会话元数据、不要按角色过滤、不要分页。推荐场景只需要&quot;追加问答对、读取窗口、清空&quot;，多一个方法都是过度设计。</p>
-<h4 id="双实现——生产-开发自动切换">双实现——生产/开发自动切换</h4>
-<p>Manager 接口实现(二选一)<br>
-├── InMemory  ← 没配 Redis 时用，进程内 map，重启丢失<br>
-└── Redis     ← 配了 Redis 用，跨实例共享，AOF 持久化，TTL 自动过期</p>
-<p>两个实现共享同一套 [encodeMessage](vscode-file://vscode-app/d:/韩/下载的软件/vscode/Microsoft VS Code/e4c7e7b1d6/resources/app/out/vs/code/electron-browser/workbench/workbench.html)/[decodeMessage](vscode-file://vscode-app/d:/韩/下载的软件/vscode/Microsoft VS Code/e4c7e7b1d6/resources/app/out/vs/code/electron-browser/workbench/workbench.html)（JSON 编解码），所有行为用例在两个实现上交叉测试，保证语义一致。</p>
-<h4 id="依赖注入">依赖注入</h4>
-<p>在service_context中New一个Agent的时候，把memory加进去</p>
-<h3 id="简历具体写：">简历具体写：</h3>
-<p>• 设计多轮对话记忆管理模块，抽象 3 方法 Manager 接口，<br>
-基于策略模式提供 Redis/InMemory 双实现，支持配置驱动的自动降级</p>
-<p>• Redis 实现采用 Pipeline 原子写入（RPUSH + LTRIM + EXPIRE），<br>
-保障消息追加、窗口截断、TTL 刷新的语义一致性；<br>
-消息窗口强制对齐偶数，避免跨 QA 对截断</p>
-<p>• 采用读写分离架构：编排层统一写记忆，LLM Agent 单侧读历史，<br>
-规则兜底链路不依赖记忆，确保降级路径历史无空洞</p>
-<p>• Key 设计为 userID + conversationID 复合维度，实现用户级数据隔离；<br>
-编解码层通过 JSON 反序列化保证深拷贝语义，防止指针污染</p>
-<p>• 基于 miniredis 实现双实现交叉测试，所有行为用例跨 InMemory/Redis 一致验证</p>
-<h4 id="问答">问答</h4>
-<div class="table-container"><table>
-<thead>
-<tr>
-<th>追问</th>
-<th>应答方向</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>为什么只有 3 个方法？</td>
-<td>推荐场景不需要分页、元数据、角色过滤，克制设计避免过度抽象</td>
-</tr>
-<tr>
-<td>History 失败了怎么办？</td>
-<td>返回空切片不报错——历史是增强信息，不是必需输入，降级为单轮推荐</td>
-</tr>
-<tr>
-<td>怎么保证降级不丢历史？</td>
-<td>写入在 Service 层（不在 Agent 内），无论 LLM 成功还是规则兜底都统一写入</td>
-</tr>
-<tr>
-<td>消息存了什么？</td>
-<td>只存原始 Query + 最终 Summary，工具调用细节不记忆，避免污染上下文窗口</td>
-</tr>
-<tr>
-<td>InMemory 和 Redis 行为不一致怎么办？</td>
-<td>同一套测试用例在两套实现上交叉跑，[miniredis](vscode-file://vscode-app/d:/韩/下载的软件/vscode/Microsoft VS Code/e4c7e7b1d6/resources/app/out/vs/code/electron-browser/workbench/workbench.html) 模拟真实 Redis 环境</td>
-</tr>
-</tbody>
-</table></div>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>go</tag>
-        <tag>Sim</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>golang初学</title>
     <url>/2026/06/12/golang%E5%88%9D%E5%AD%A6/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -769,61 +769,6 @@
       <tags>
         <tag>go</tag>
         <tag>gorm</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>gozero初学</title>
-    <url>/2026/06/20/gozero%E5%88%9D%E5%AD%A6/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>此时已经过完了go的基础语法，本来要开始学习Gin框架了，但肖佬说这个框架过时了，直接去学gozero，这是一个集成了各种工程实践的web和微服务框架。</p>
-<h1>微服务</h1>
-<p>微服务就是一种分而治之的思想，把一个紧密结合的应用解耦，各有各的数据库、接口等，各自发展。</p>
-<p>那么它和分布式有什么区别呢？一句话概括就是微服务是分布式架构的一种实现方式的突出演变，就像深度学习与机器学习的关系。</p>
-<h1>rpc和grpc</h1>
-<p>RPC（remote prduce call），是一种通信协议，<strong>让程序像调用本地函数一样，去调用另一台机器（或另一个进程）上的函数，而不需要了解底层的网络通信细节</strong>。</p>
-<p>gRPC是Google开发的一款<strong>高性能、通用的 RPC 框架</strong>，专为微服务架构设计。</p>
-<h2 id="grpc初学">grpc初学</h2>
-<p>g表示google的意思，并不是go，所以这个通信框架是多语言通用的。</p>
-<p>在go中使用grpc，首先要写一个.protoc文件，由于这个框架是为通信服务的，所以要在这个文件中写好message结构体，就像定义go结构体那样，然后还得写service，就像这样：</p>
-<div class="code-container" code-lang="Protobuf"><div class="codebox"><figure class="highlight protobuf"><table><tr><td class="code"><pre><span class="line"><span class="keyword">service </span><span class="title class_">StudentService</span>&#123;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> GetStudentInfo(Request) <span class="keyword">returns</span> (Student)</span>;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> AddStudent(Student) <span class="keyword">returns</span> (Student)</span>;   </span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> ListStudents(Empty) <span class="keyword">returns</span> (StudentList)</span>; </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>这两点是基本的，也就是写好消息和服务，然后就可以用一个命令，这个命令会调用插件protoc-gen-go和protoc-gen-go-grpc来生成.go代码，就像这样：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260624184813654.png"  alt="image-20260624184806599"></p>
-<p>第一个文件中封装的是通信的底层实现，包括http/2的通信逻辑，第二个文件中封装了结构体长什么样以及序列化代码。</p>
-<h1>初始化一个gozero项目</h1>
-<p>第一种方式：()</p>
-<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api new proj_name</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>第二：<br>
-当项目中已经有一个proj_name.api文件时，cd进项目，然后执行以下命令</p>
-<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api go --api proj_name.api --<span class="built_in">dir</span> . </span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
-<p>然后再执行go mod tidy来下载依赖，完成初始化。</p>
-<p>基本目录解析如下：<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260620164828021.png"  alt="image-20260620164820908"></p>
-<p>可用命令goctl api doc --dir . --o ./doc生成doc文档</p>
-<h1>请求到返回大致流程</h1>
-<p>在.api文件中定义路由以及结构体（这个结构体和types中的写的一致）-&gt;</p>
-<p>然后这里定义的路由会被卸载handler下的routes.go中-&gt;</p>
-<p>routes.go中的handler也就是handler目录下的各个模块的某某handler.go-&gt;</p>
-<p>然后这个某某.handler.go中会用上logic目录下的函数，这个函数会写最终要return的东西</p>
-<p>当我想要新增一个接口时，只需要在.api文件中写好，然后执行那个goctl生成代码的命令，它会帮我生成从routes.go到最后的logic下函数中途中的所有代码，我只需要补充logic下那个函数的返回逻辑</p>
-<h1>分模块</h1>
-<p>在.api中，我们用@server()来统一前缀，以用来将路由们分模块。</p>
-<p>除了handler可以分模块，也可以建立一个.api目录，把proj_name.api文件分为各个模块。</p>
-<h1>MySQL的sqlx</h1>
-<p>和python中的ORM差不多，也是需要定义模型、定义连接什么的，但是感觉go中的跳转有好多，从发起请求到返回响应之间层层链接，中途有极多的文件间跳转、引用。</p>
-<p>这会导致牵一发动全身的感觉，我目前感觉很麻烦，所以不得不衍生出一个更简便的ORM框架——GORM</p>
-<h1>一些重要但容易忘的东西</h1>
-<p>主要是以Sim为关注对象的。</p>
-<p><strong>假如有一个agent服务需要调用mall服务的场景，它是个什么过程呢？</strong></p>
-<p>agent的所有服务写在svc目录下，然后agent服务调用mall服务时，由于mall服务通过proto暴露了服务接口，所以agent的svc中只需要导入mall服务的&quot;budgetmatch-sim/services/rpc/mall/<strong>client</strong>/productservice&quot;，就可以var mallClient productservice.ProductService，这样得到一个mall服务的客户端，然后就可以通过这个客户端调用mall服务的方法了，就像调用本地函数那样。</p>
-<p>然后对于每个服务自己的内部服务，例如mall服务有订单和产品两个服务，它会把这两个服务在它的main函数中注册，然后这两个service共用一个server，这个server也就是grpc Server，它占用一个端口。</p>
-]]></content>
-      <categories>
-        <category>开发</category>
-      </categories>
-      <tags>
-        <tag>go</tag>
-        <tag>gozero</tag>
-        <tag>框架</tag>
       </tags>
   </entry>
   <entry>
@@ -1081,45 +1026,58 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
-    <title>vibecoding项目迭代</title>
-    <url>/2026/04/08/vibecoding%E9%A1%B9%E7%9B%AE%E8%BF%AD%E4%BB%A3/</url>
+    <title>gozero初学</title>
+    <url>/2026/06/20/gozero%E5%88%9D%E5%AD%A6/</url>
     <content><![CDATA[<h1>前言</h1>
-<p>上创业课太无聊了，我居然点进了哔站刷视频，于是乎就看到这么个视频【小白AI编程进阶：不写一行代码，教你Vibecoding项目完美升级！】<a href="https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e%E3%80%82%E5%94%89%EF%BC%8Cvibecoding%E7%9A%84%E6%97%B6%E4%BB%A3%EF%BC%8C%E4%B8%8D%E8%B7%9F%E4%B8%8A%E5%8E%BB%E5%AD%A6%E4%B8%80%E5%AD%A6%EF%BC%8C%E8%B7%AF%E8%BE%B9%E7%9A%84%E5%A4%A7%E7%88%B7%E5%BE%85%E4%BC%9A%E9%83%BD%E6%AF%94%E6%88%91%E6%9B%B4%E4%BC%9A%E7%BC%96%E7%A8%8B%E4%BA%86%E3%80%82">https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e。唉，vibecoding的时代，不跟上去学一学，路边的大爷待会都比我更会编程了。</a></p>
-<p>我将把这个视频所传知识化为己有。</p>
-<p>懒得仔细看就直接看最后的总结图片。</p>
-<h1>小改</h1>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210329014.png"  alt="image-20260408210328987"></p>
-<p>如上图，直接截图告诉它就行，改完后看效果，不满意再改。</p>
-<h1>大改</h1>
-<h3 id="1、存档">1、存档</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210349026.png"  alt="image-20260408210348995"></p>
-<p>用如上图的方式让AI帮打包，或者用github进行版本管理。</p>
-<h3 id="2、写迭代文档PRD">2、写迭代文档PRD</h3>
-<p>找到一个厉害点的大模型，告诉它：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210410691.png"  alt="image-20260408210410652"></p>
-<p>如果有不满意的地方，截图丢回去让它改，如下图</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://gitee.com/han-fangfang/blogs_picture/raw/master/20260408201828383.png"  alt="image-20260408201828348"></p>
-<p>最终，我们应该得到了一份满意的迭代PRD</p>
-<h3 id="3、IDE内行动">3、IDE内行动</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210458951.png"  alt="image-20260408210458859"></p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210512601.png"  alt="image-20260408210512578"></p>
-<p>建立这样的文件结构，前面大模型给的迭代prd和迭代html代码就放在迭代2.0这样的目录下。</p>
-<p>然后把迭代2.0目录右击，添加到对话，就像这样：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210539600.png"  alt="image-20260408210539578"></p>
-<p>然后切换到plan模式，并：</p>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210552887.png"  alt="image-20260408210552859"></p>
-<p>完了之后点击计划给出的build按钮，也就是开始编码</p>
-<h3 id="4、备忘">4、备忘</h3>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210601648.png"  alt="image-20260408210601618"></p>
-<p>也就是总结一下这次迭代都干了些啥</p>
-<h1>总结图片</h1>
-<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210611798.png"  alt="image-20260408210611675"></p>
+<p>此时已经过完了go的基础语法，本来要开始学习Gin框架了，但肖佬说这个框架过时了，直接去学gozero，这是一个集成了各种工程实践的web和微服务框架。</p>
+<h1>微服务</h1>
+<p>微服务就是一种分而治之的思想，把一个紧密结合的应用解耦，各有各的数据库、接口等，各自发展。</p>
+<p>那么它和分布式有什么区别呢？一句话概括就是微服务是分布式架构的一种实现方式的突出演变，就像深度学习与机器学习的关系。</p>
+<h1>rpc和grpc</h1>
+<p>RPC（remote prduce call），是一种通信协议，<strong>让程序像调用本地函数一样，去调用另一台机器（或另一个进程）上的函数，而不需要了解底层的网络通信细节</strong>。</p>
+<p>gRPC是Google开发的一款<strong>高性能、通用的 RPC 框架</strong>，专为微服务架构设计。</p>
+<h2 id="grpc初学">grpc初学</h2>
+<p>g表示google的意思，并不是go，所以这个通信框架是多语言通用的。</p>
+<p>在go中使用grpc，首先要写一个.protoc文件，由于这个框架是为通信服务的，所以要在这个文件中写好message结构体，就像定义go结构体那样，然后还得写service，就像这样：</p>
+<div class="code-container" code-lang="Protobuf"><div class="codebox"><figure class="highlight protobuf"><table><tr><td class="code"><pre><span class="line"><span class="keyword">service </span><span class="title class_">StudentService</span>&#123;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> GetStudentInfo(Request) <span class="keyword">returns</span> (Student)</span>;</span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> AddStudent(Student) <span class="keyword">returns</span> (Student)</span>;   </span><br><span class="line">    <span class="function"><span class="keyword">rpc</span> ListStudents(Empty) <span class="keyword">returns</span> (StudentList)</span>; </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>这两点是基本的，也就是写好消息和服务，然后就可以用一个命令，这个命令会调用插件protoc-gen-go和protoc-gen-go-grpc来生成.go代码，就像这样：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260624184813654.png"  alt="image-20260624184806599"></p>
+<p>第一个文件中封装的是通信的底层实现，包括http/2的通信逻辑，第二个文件中封装了结构体长什么样以及序列化代码。</p>
+<h1>初始化一个gozero项目</h1>
+<p>第一种方式：()</p>
+<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api new proj_name</span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>第二：<br>
+当项目中已经有一个proj_name.api文件时，cd进项目，然后执行以下命令</p>
+<div class="code-container" code-lang="Bash"><div class="codebox"><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">goctl api go --api proj_name.api --<span class="built_in">dir</span> . </span><br></pre></td></tr></table></figure><div class="code-fold" title="Fold/Open"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 9l6 6l6 -6" /></svg></div><div class="code-copy" title="Copy"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"  stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></svg></div></div></div>
+<p>然后再执行go mod tidy来下载依赖，完成初始化。</p>
+<p>基本目录解析如下：<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260620164828021.png"  alt="image-20260620164820908"></p>
+<p>可用命令goctl api doc --dir . --o ./doc生成doc文档</p>
+<h1>请求到返回大致流程</h1>
+<p>在.api文件中定义路由以及结构体（这个结构体和types中的写的一致）-&gt;</p>
+<p>然后这里定义的路由会被卸载handler下的routes.go中-&gt;</p>
+<p>routes.go中的handler也就是handler目录下的各个模块的某某handler.go-&gt;</p>
+<p>然后这个某某.handler.go中会用上logic目录下的函数，这个函数会写最终要return的东西</p>
+<p>当我想要新增一个接口时，只需要在.api文件中写好，然后执行那个goctl生成代码的命令，它会帮我生成从routes.go到最后的logic下函数中途中的所有代码，我只需要补充logic下那个函数的返回逻辑</p>
+<h1>分模块</h1>
+<p>在.api中，我们用@server()来统一前缀，以用来将路由们分模块。</p>
+<p>除了handler可以分模块，也可以建立一个.api目录，把proj_name.api文件分为各个模块。</p>
+<h1>MySQL的sqlx</h1>
+<p>和python中的ORM差不多，也是需要定义模型、定义连接什么的，但是感觉go中的跳转有好多，从发起请求到返回响应之间层层链接，中途有极多的文件间跳转、引用。</p>
+<p>这会导致牵一发动全身的感觉，我目前感觉很麻烦，所以不得不衍生出一个更简便的ORM框架——GORM</p>
+<h1>一些重要但容易忘的东西</h1>
+<p>主要是以Sim为关注对象的。</p>
+<p><strong>假如有一个agent服务需要调用mall服务的场景，它是个什么过程呢？</strong></p>
+<p>agent的所有服务写在svc目录下，然后agent服务调用mall服务时，由于mall服务通过proto暴露了服务接口，所以agent的svc中只需要导入mall服务的&quot;budgetmatch-sim/services/rpc/mall/<strong>client</strong>/productservice&quot;，就可以var mallClient productservice.ProductService，这样得到一个mall服务的客户端，然后就可以通过这个客户端调用mall服务的方法了，就像调用本地函数那样。</p>
+<p>然后对于每个服务自己的内部服务，例如mall服务有订单和产品两个服务，它会把这两个服务在它的main函数中注册，然后这两个service共用一个server，这个server也就是grpc Server，它占用一个端口。</p>
 ]]></content>
       <categories>
         <category>开发</category>
       </categories>
       <tags>
-        <tag>vibecoding</tag>
+        <tag>go</tag>
+        <tag>gozero</tag>
+        <tag>框架</tag>
       </tags>
   </entry>
   <entry>
@@ -1185,6 +1143,48 @@ redis(ACID处理非常简单)<br>
       </tags>
   </entry>
   <entry>
+    <title>vibecoding项目迭代</title>
+    <url>/2026/04/08/vibecoding%E9%A1%B9%E7%9B%AE%E8%BF%AD%E4%BB%A3/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>上创业课太无聊了，我居然点进了哔站刷视频，于是乎就看到这么个视频【小白AI编程进阶：不写一行代码，教你Vibecoding项目完美升级！】<a href="https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e%E3%80%82%E5%94%89%EF%BC%8Cvibecoding%E7%9A%84%E6%97%B6%E4%BB%A3%EF%BC%8C%E4%B8%8D%E8%B7%9F%E4%B8%8A%E5%8E%BB%E5%AD%A6%E4%B8%80%E5%AD%A6%EF%BC%8C%E8%B7%AF%E8%BE%B9%E7%9A%84%E5%A4%A7%E7%88%B7%E5%BE%85%E4%BC%9A%E9%83%BD%E6%AF%94%E6%88%91%E6%9B%B4%E4%BC%9A%E7%BC%96%E7%A8%8B%E4%BA%86%E3%80%82">https://www.bilibili.com/video/BV16CXTBDEAc?vd_source=2d766142e23921a5dff311236709cd7e。唉，vibecoding的时代，不跟上去学一学，路边的大爷待会都比我更会编程了。</a></p>
+<p>我将把这个视频所传知识化为己有。</p>
+<p>懒得仔细看就直接看最后的总结图片。</p>
+<h1>小改</h1>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210329014.png"  alt="image-20260408210328987"></p>
+<p>如上图，直接截图告诉它就行，改完后看效果，不满意再改。</p>
+<h1>大改</h1>
+<h3 id="1、存档">1、存档</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210349026.png"  alt="image-20260408210348995"></p>
+<p>用如上图的方式让AI帮打包，或者用github进行版本管理。</p>
+<h3 id="2、写迭代文档PRD">2、写迭代文档PRD</h3>
+<p>找到一个厉害点的大模型，告诉它：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210410691.png"  alt="image-20260408210410652"></p>
+<p>如果有不满意的地方，截图丢回去让它改，如下图</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://gitee.com/han-fangfang/blogs_picture/raw/master/20260408201828383.png"  alt="image-20260408201828348"></p>
+<p>最终，我们应该得到了一份满意的迭代PRD</p>
+<h3 id="3、IDE内行动">3、IDE内行动</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210458951.png"  alt="image-20260408210458859"></p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210512601.png"  alt="image-20260408210512578"></p>
+<p>建立这样的文件结构，前面大模型给的迭代prd和迭代html代码就放在迭代2.0这样的目录下。</p>
+<p>然后把迭代2.0目录右击，添加到对话，就像这样：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210539600.png"  alt="image-20260408210539578"></p>
+<p>然后切换到plan模式，并：</p>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210552887.png"  alt="image-20260408210552859"></p>
+<p>完了之后点击计划给出的build按钮，也就是开始编码</p>
+<h3 id="4、备忘">4、备忘</h3>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210601648.png"  alt="image-20260408210601618"></p>
+<p>也就是总结一下这次迭代都干了些啥</p>
+<h1>总结图片</h1>
+<p><img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260408210611798.png"  alt="image-20260408210611675"></p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>vibecoding</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>三角洲复盘</title>
     <url>/2026/11/16/%E4%B8%89%E8%A7%92%E6%B4%B2%E5%A4%8D%E7%9B%98/</url>
     <content><![CDATA[<h1>前言</h1>
@@ -1202,88 +1202,6 @@ redis(ACID处理非常简单)<br>
       <tags>
         <tag>三角洲</tag>
         <tag>游戏</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>做一张行测卷</title>
-    <url>/2026/06/10/%E5%81%9A%E4%B8%80%E5%BC%A0%E8%A1%8C%E6%B5%8B%E5%8D%B7/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>家里一直希望我考公， 可我总是那么抗拒。首先我考公学习上没多少天赋，即不擅长那种题型，其次我不喜欢公务员的生活，那种一考定终身的事情是不是太禁锢人了，我反而更想自由就职。</p>
-<p>但舅舅都提过几次公安网警了，查了一些资料，大概就是有些岗位也需要用到计算机技术，不至于会浪费现在所学到的技术知识。</p>
-<p>那么就做一张行测卷子试试看，到底适不适合走这条路。</p>
-<h1>网课速通</h1>
-<p>直接做题肯定是艰难又艰巨的，之前了解了下判断推理就能得出做行测还是有很多的技巧的，学了和不学差距真挺大。</p>
-<p>让我先去找一个时长少的网课看看。<br>
-<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610092036040.png"  alt="image-20260610092028938"></p>
-<p>emm,上午九点，5人正在看啥意思。我寻思今天距离国考还有很长时间吧，他们要考公不应该看系统课么。难不成有情况和我一样的？那真要祝另外四个人能尽早找到自己的心之所向了。</p>
-<p>看了十几分钟，我又回来了，感觉没啥效果，因为考察的素养和高中语文有点像，然而素养这个东西像英语一样，没法速成，我还是直接去做卷子吧。</p>
-<h1>小憩</h1>
-<p>不是做完试卷了，而是手写笔没电了。那么就利用这个小憩时间写一下当前的感想。</p>
-<p>差不多用了一个小时，做了50道题，其中有大概40道是完全不会的。这也正常，关键问题是，我难以进入心流状态。</p>
-<p>先不管题目正确率的问题，我要检测自己能否学的进行测，就得测试自己是不是容易心流，可我每道题要读好几遍才能理解题意，很多东西我都看不懂。这可能有两种原因：<br>
-1、我因为不知道这个知识点导致我大脑无法思考，进入看天书状态<br>
-2、我对这类题型完全提不起兴趣，对不不敢兴趣的东西难以集中注意力</p>
-<p>不管是哪种原因，都指向了我不擅长考公的事实。</p>
-<p>然后做到选词填空的时候，我冒出一个想法。只有准确理解某个词的意思才能精准选中答案，如果我形成这么一个用词精准的思维，那么会失去一种幽默性，我整个人会变得无聊起来。因为生活中用词不准确或者瞎用其实是一种幽默性行为，我不想丧失这么一个人格趣味点。</p>
-<h1>结束</h1>
-<p>并非做完了试卷，而是做不下去了，时间走完两个小时我才做一半题目，真的举步维艰。而且也到饭点了，然后就粗略的看了看后面的题型，题型都是见过的，那种小学奥数题、图表分析题（依旧题目要看好几遍才能看懂，这种感觉就是不在状态的感觉）。</p>
-<p>索然无味。</p>
-<h1>总结</h1>
-<p>没必要去批改了，也没必要去深挖做题目做的不顺利的原因。总之能很明确的发掘到，我对考公不感兴趣，甚至有点抗拒。</p>
-]]></content>
-      <categories>
-        <category>学习</category>
-      </categories>
-      <tags>
-        <tag>考公</tag>
-        <tag>行测</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>元石科技Agent开发面经</title>
-    <url>/2026/08/11/%E5%85%83%E7%9F%B3%E7%A7%91%E6%8A%80Agent%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>这也是一家小公司，但是规模感觉比深澜智远大一点点，因为有自己的模型，创立时间也长一点。</p>
-<p>面试也是零八股，问项目+算法题</p>
-<p>问项目十多分钟，算法题十多分钟</p>
-<h1>Agent 的Manager接口如何设计的</h1>
-<p>从结构体出发，两个策略实现Manager接口，抽象出Append, History, Clear方法；并在消息传递时深拷贝；在每次写入消息时刷新TTL</p>
-<h1>Clear 是什么场景下要用到</h1>
-<p>用户购买结束删除，防止占用空间；想买别的</p>
-<h1>上下文窗口如何处理</h1>
-<p>滑动窗口，还有其它方法比如摘要压缩</p>
-<h1>LLM能调用工具、MCP吗？</h1>
-<p>可以，react循环时自主调用</p>
-<h1>工具的返回结果存在哪里？历史会话中？</h1>
-<p>（我不知道）在session中，session是个结构体，里面存工具返回结果以及其它状态</p>
-<p>（这里回答的很乱，我自己都没法说成闭环）</p>
-<p>（中途还在某句话中问了是我自己开发的吗）<br>
-<strong>正确答案</strong>：<br>
-当用户在一个有历史聊天的对话中发新消息时，关注history、session、Message：</p>
-<p>创建该轮问答的请求session、Message。首先把history加载进Message，history中存储的是原始的问答记录，LLM 看到的是Message；然后发起当前轮的工具调用，然后工具调用返回结果加入Message，供LLM进行下一步决策，同时也拷贝一份到session中，因为session要记录格式化的工具调用记录及返回结果，然后由assemble函数来根据session组装最终推荐结果（保证前端推荐卡片数据来源真实，防LLM编造）。然后LLM最终也会给出他的推荐理由，这一点写入前端推荐卡片的理由栏。最后该轮session、Message销毁，历史记录保留。</p>
-<h1>你对claude、codex的底层架构有了解吗</h1>
-<p>没有</p>
-<h1>你平时编码是哪种语言</h1>
-<p>我说我现在学的go，之前学过python，写的第二个项目</p>
-<p>（估计不想管我第二个项目）</p>
-<p>（然后让我用熟悉的语言写算法题）</p>
-<h1>求字符串数组的最长公共前缀</h1>
-<p>他说用暴力就行，我听了以为是一道很简单的题，实际上看着也很简单</p>
-<p>但我被他盯着码贼不自然，脑子半天都是宕机的，无法冷静思考</p>
-<p>也并不是简单到嵌套几层for循环就能做的，需要也需要好好思考一下的</p>
-<p><strong>我应该先想好思路，然后按照思路去码的</strong>，我上手就码导致思路很乱，然后码了又删，恶性循环让我更乱了</p>
-<h1>大概十分钟后我也没写出任何步骤，就让我等消息了</h1>
-<p>问了下佬们，说是g了</p>
-<h1>总结</h1>
-<p>最大的败笔应该就是这么简单的算法题没写出来：</p>
-<p>一方面是紧张了，没冷静思考</p>
-<p>另一方面是编码能力不足，得多写写</p>
-]]></content>
-      <categories>
-        <category>实习</category>
-      </categories>
-      <tags>
-        <tag>面经</tag>
       </tags>
   </entry>
   <entry>
@@ -1360,6 +1278,53 @@ redis(ACID处理非常简单)<br>
 <p>你最近有看一些技术文章之类的吗？</p>
 </li>
 </ol>
+]]></content>
+      <categories>
+        <category>实习</category>
+      </categories>
+      <tags>
+        <tag>面经</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>元石科技Agent开发面经</title>
+    <url>/2026/08/11/%E5%85%83%E7%9F%B3%E7%A7%91%E6%8A%80Agent%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>这也是一家小公司，但是规模感觉比深澜智远大一点点，因为有自己的模型，创立时间也长一点。</p>
+<p>面试也是零八股，问项目+算法题</p>
+<p>问项目十多分钟，算法题十多分钟</p>
+<h1>Agent 的Manager接口如何设计的</h1>
+<p>从结构体出发，两个策略实现Manager接口，抽象出Append, History, Clear方法；并在消息传递时深拷贝；在每次写入消息时刷新TTL</p>
+<h1>Clear 是什么场景下要用到</h1>
+<p>用户购买结束删除，防止占用空间；想买别的</p>
+<h1>上下文窗口如何处理</h1>
+<p>滑动窗口，还有其它方法比如摘要压缩</p>
+<h1>LLM能调用工具、MCP吗？</h1>
+<p>可以，react循环时自主调用</p>
+<h1>工具的返回结果存在哪里？历史会话中？</h1>
+<p>（我不知道）在session中，session是个结构体，里面存工具返回结果以及其它状态</p>
+<p>（这里回答的很乱，我自己都没法说成闭环）</p>
+<p>（中途还在某句话中问了是我自己开发的吗）<br>
+<strong>正确答案</strong>：<br>
+当用户在一个有历史聊天的对话中发新消息时，关注history、session、Message：</p>
+<p>创建该轮问答的请求session、Message。首先把history加载进Message，history中存储的是原始的问答记录，LLM 看到的是Message；然后发起当前轮的工具调用，然后工具调用返回结果加入Message，供LLM进行下一步决策，同时也拷贝一份到session中，因为session要记录格式化的工具调用记录及返回结果，然后由assemble函数来根据session组装最终推荐结果（保证前端推荐卡片数据来源真实，防LLM编造）。然后LLM最终也会给出他的推荐理由，这一点写入前端推荐卡片的理由栏。最后该轮session、Message销毁，历史记录保留。</p>
+<h1>你对claude、codex的底层架构有了解吗</h1>
+<p>没有</p>
+<h1>你平时编码是哪种语言</h1>
+<p>我说我现在学的go，之前学过python，写的第二个项目</p>
+<p>（估计不想管我第二个项目）</p>
+<p>（然后让我用熟悉的语言写算法题）</p>
+<h1>求字符串数组的最长公共前缀</h1>
+<p>他说用暴力就行，我听了以为是一道很简单的题，实际上看着也很简单</p>
+<p>但我被他盯着码贼不自然，脑子半天都是宕机的，无法冷静思考</p>
+<p>也并不是简单到嵌套几层for循环就能做的，需要也需要好好思考一下的</p>
+<p><strong>我应该先想好思路，然后按照思路去码的</strong>，我上手就码导致思路很乱，然后码了又删，恶性循环让我更乱了</p>
+<h1>大概十分钟后我也没写出任何步骤，就让我等消息了</h1>
+<p>问了下佬们，说是g了</p>
+<h1>总结</h1>
+<p>最大的败笔应该就是这么简单的算法题没写出来：</p>
+<p>一方面是紧张了，没冷静思考</p>
+<p>另一方面是编码能力不足，得多写写</p>
 ]]></content>
       <categories>
         <category>实习</category>
@@ -1503,6 +1468,41 @@ redis(ACID处理非常简单)<br>
       <tags>
         <tag>Vue3</tag>
         <tag>Spring boot</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>做一张行测卷</title>
+    <url>/2026/06/10/%E5%81%9A%E4%B8%80%E5%BC%A0%E8%A1%8C%E6%B5%8B%E5%8D%B7/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>家里一直希望我考公， 可我总是那么抗拒。首先我考公学习上没多少天赋，即不擅长那种题型，其次我不喜欢公务员的生活，那种一考定终身的事情是不是太禁锢人了，我反而更想自由就职。</p>
+<p>但舅舅都提过几次公安网警了，查了一些资料，大概就是有些岗位也需要用到计算机技术，不至于会浪费现在所学到的技术知识。</p>
+<p>那么就做一张行测卷子试试看，到底适不适合走这条路。</p>
+<h1>网课速通</h1>
+<p>直接做题肯定是艰难又艰巨的，之前了解了下判断推理就能得出做行测还是有很多的技巧的，学了和不学差距真挺大。</p>
+<p>让我先去找一个时长少的网课看看。<br>
+<img   lazyload src="/assets/images/Meow-Loading.webp" data-lazy-src="https://raw.githubusercontent.com/Hafsun/blogs_pic/main/images20260610092036040.png"  alt="image-20260610092028938"></p>
+<p>emm,上午九点，5人正在看啥意思。我寻思今天距离国考还有很长时间吧，他们要考公不应该看系统课么。难不成有情况和我一样的？那真要祝另外四个人能尽早找到自己的心之所向了。</p>
+<p>看了十几分钟，我又回来了，感觉没啥效果，因为考察的素养和高中语文有点像，然而素养这个东西像英语一样，没法速成，我还是直接去做卷子吧。</p>
+<h1>小憩</h1>
+<p>不是做完试卷了，而是手写笔没电了。那么就利用这个小憩时间写一下当前的感想。</p>
+<p>差不多用了一个小时，做了50道题，其中有大概40道是完全不会的。这也正常，关键问题是，我难以进入心流状态。</p>
+<p>先不管题目正确率的问题，我要检测自己能否学的进行测，就得测试自己是不是容易心流，可我每道题要读好几遍才能理解题意，很多东西我都看不懂。这可能有两种原因：<br>
+1、我因为不知道这个知识点导致我大脑无法思考，进入看天书状态<br>
+2、我对这类题型完全提不起兴趣，对不不敢兴趣的东西难以集中注意力</p>
+<p>不管是哪种原因，都指向了我不擅长考公的事实。</p>
+<p>然后做到选词填空的时候，我冒出一个想法。只有准确理解某个词的意思才能精准选中答案，如果我形成这么一个用词精准的思维，那么会失去一种幽默性，我整个人会变得无聊起来。因为生活中用词不准确或者瞎用其实是一种幽默性行为，我不想丧失这么一个人格趣味点。</p>
+<h1>结束</h1>
+<p>并非做完了试卷，而是做不下去了，时间走完两个小时我才做一半题目，真的举步维艰。而且也到饭点了，然后就粗略的看了看后面的题型，题型都是见过的，那种小学奥数题、图表分析题（依旧题目要看好几遍才能看懂，这种感觉就是不在状态的感觉）。</p>
+<p>索然无味。</p>
+<h1>总结</h1>
+<p>没必要去批改了，也没必要去深挖做题目做的不顺利的原因。总之能很明确的发掘到，我对考公不感兴趣，甚至有点抗拒。</p>
+]]></content>
+      <categories>
+        <category>学习</category>
+      </categories>
+      <tags>
+        <tag>考公</tag>
+        <tag>行测</tag>
       </tags>
   </entry>
   <entry>
@@ -1789,6 +1789,11 @@ redis(ACID处理非常简单)<br>
 </ol>
 <p>lua把它们写在同一个脚本中串起来原子执行。进行并发控制</p>
 <p>项目中在redis选主时，leader主动释放锁时用了lua脚本，保证“检查锁 value 是否为本实例 instanceID → 删除锁”两步原子执行，防止实例 A 的锁过期后实例 B 抢到锁，A 释放时误删 B 的锁</p>
+<h4 id="并发设计">并发设计</h4>
+<p>这个系统并不是高并发系统，而是高吞吐系统，要保证在高吞吐量的场景下不算错数据。</p>
+<p>但也是有并发设计的。</p>
+<p>一方面是多实例部署下的redis选主</p>
+<p>一方面是对CH的用量行批价时，用channel分发给多个协程进行批价（channel天然保证不重复），数据库唯一键兜底。</p>
 ]]></content>
       <categories>
         <category>实习</category>
@@ -1830,6 +1835,30 @@ redis(ACID处理非常简单)<br>
       </categories>
       <tags>
         <tag>童年</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>无聊</title>
+    <url>/2026/08/30/%E6%97%A0%E8%81%8A/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>现在是8.30日，我实习的第三个周末的周日下午。我感到很无聊，虽然我电脑上仍然在跑项目，力扣也还有很多没刷的题，我也可以选择刷抖音，总之此时我在这间小小的房间里很自由，我可以干任何事情，也很无聊，我好像又干不了啥想干的。</p>
+<p>我刷不进抖音了，刷太多了，这种时候应该去进行一个输出型爱好，可我的输出型爱好是什么？打篮球，打不了，那么就是写博客了。</p>
+<h1>这段时间</h1>
+<p>回顾一下最近吧，来实习的第一个周末，我满腔热血加了两天班，期间和hyk在什刹海溜达了两圈，期间我突然发现，并不是散步就能安静的聊天，我想追求的那种聊天，应该是慢下来的，并不是步伐慢，而是相互都忽略了周围的所有，双方都有很多想说的或者双方都不着急说自己想说的，总之就是双方全身心的投入到了两个人的世界中。而这种境界有时需要外部环境的一些衬托，比如一个很安静的酒馆，或者公园的长凳。这趟行程让我见了半年未见的hyk，也收获了一张很好看的照片。</p>
+<p>第二个周末，去天津找lmk打球。lmk这人靠谱，一句“你跟着我就好了”，真是让人舒服而放松。搞笑的是我去那没得球鞋，他没借到，还打算去实体店临时买一双，，，咋可能，咱不能做不划算的事情，最后他把他的球鞋给我穿，他自己穿休闲鞋打的。<br>
+by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看着他找服务员结账，别说虽然最终都是AA，但主动找服务员结账的行为确实是很帅的行为。所以这也许就是结果和过程的区别，虽然结局都是AA，但过程让我感觉这不是AA，是他请客。<br>
+晚上和他的朋友们一起吃火锅，一开始lmk还说我有点腼腆，哈哈哈我确实是个腼腆的人，但也是比较健谈的，吃到后面，由于点多了吃不完，大家都为这事精心“算计”对方，蛮有意思的。<br>
+然后他送我去姑姑那，我坐在他的副驾，他说我是学校里第二个坐他车的人（第一个是李妍），这句话其实挺戳我的，我感觉我远在天津，仍有一这么好的朋友开车带我玩，挺幸福的，他选择在最后和我说这个，可能也是想升华一下一天的旅程，这就是他说的峰终效应吗，真的给我效应到了。这里我也应该学习到，无论以后和小美或者其他人去玩，只需注重一趟体验中最高潮以及最末尾的部分，而不是最开头的部分，最高潮的要玩的很开心，最终的要有升华。这样的体验才是最好的。<br>
+回到姑姑那，姑姑早已在等候我，我们俩去到她的出租屋，她让我睡她那张舒服的床，自己住对面那个电都没有的房间，我知道她只允许让我睡更好的，没有和她多说什么，只是想以后要对姑姑好点儿。<br>
+第二天，去天津之眼（一个摩天轮下的繁华街区）找lmk，其实也就再吃了一次刨冰，然后他送我去高铁站，结果路上把人车撞了，我当时都没意识到，下车后才看到两辆车都刮破漆了，由于需要报警解决冲突，我得赶车，就匆忙道别了。好在最终是对方全责。</p>
+<p>六点了，就写到这吧，该点晚餐了。</p>
+<p>这么多值得回忆的琐事，有哪些是我能在未来回忆并聊起的呢，而我现在，又遗忘了多少从前发生过的琐事呢。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+      <tags>
+        <tag>实习</tag>
       </tags>
   </entry>
   <entry>
@@ -1896,6 +1925,107 @@ PPT的话，我真不知道评委们喜欢啥样的PPT，我这和cyj他们的�
       </categories>
       <tags>
         <tag>AI时代</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>智能体替代思考</title>
+    <url>/2026/05/27/%E6%99%BA%E8%83%BD%E4%BD%93%E6%9B%BF%E4%BB%A3%E6%80%9D%E8%80%83/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>这是基于现在小车比赛搞成shit引发的思考。<br>
+距离比赛只剩三天了，七个队伍居然只有两个队伍的车是能跑的。这与去年相比未免有点离谱。<br>
+去年：<br>
+大家都初次开发，从零开始搞机器人比赛，遇到不会的只能问大模型，没有智能体。快比赛时我们已经想出了好几个改进点，并且可以进行模拟比赛，优化时间。<br>
+今年：<br>
+老万都因为搞小车比赛的事情召开过好几次由于积极性或者效果性不足的会议了。<br>
+这种对比明显就能看出来今年的新生的问题解决能力不如我们这一届，为什么呢？</p>
+<h1>早已有迹可循</h1>
+<p>就上次队名加载中去吃火锅时，丁亚华给我发消息说什么叫我赶紧回去他快不行了。我不排除是开玩笑的原因，但仅仅是用ai跑了几次，问题没解决就说要不行了，这不管是不是纯开玩笑，我都觉得他已经有一种自己的心理暗示，暗示他自己无法解决、没有信心解决。</p>
+<h1>剖析</h1>
+<p>去年我这届，依赖的是豆包、deepseek等大模型，只能通过对话的形式交流，而现在的智能体，能够接管整个项目，当一个人觉得智能体的技术远强于他的时候、能接管他的活的时候，他就把自己当成了产品经理（无脑而只看结果）。反观豆包，我们必须明确发送给豆包具体的代码，哪个模块出问题或者报错信息，此时的我们和豆包是平等的交流者，因为我必须时时跟上豆包的节奏才能用豆包辅助我。</p>
+<p>上面可以推出一个结论，智能体会激发人的惰性。相当于我明明可以直接把整个项目给它，问它哪里有问题然后去刷抖音等着它跑完，跑完一看还没解决就继续说还是有问题，继续让它跑。<br>
+那我怎么还会像和豆包交流那样仔细看它给我的返回呢？偷懒是人的天性，智能体给了我们一种我可以偷懒的假象，导致我们无法理解智能体的思考，也就无法真正利用了智能体来解决问题。</p>
+<p>我为何这么说也是因为看到丁亚华电脑在一边跑，他人已经跑到别处聊天去了，提问也是简单的告诉它小车运行不了或者到那就不动了。这种情况除非智能体是通天代，否则是无法解决根本问题的。</p>
+<h1>我们都没有错</h1>
+<p>工具在进化，工具变强，人就会自发性的解放双手，不愿自主思考。这会导致一种结果：大学四年每次解决问题离不开智能体，等到面试时被问到了一个问题，先思考的是：我该怎么向智能体提问呢？此时旁边有个dan的智能体，那就只能祭祭了。</p>
+<p>然后就感慨：我大学四年似乎一直在忙（是的向智能体提了不少问），但好像啥也没学到，计算机真是第二个土木，我儿子要是以后学计算机先打断他双腿。</p>
+<h1>如何破局</h1>
+<p>1、聪明的人自己会意识到过于依赖智能体会完蛋；<br>
+2、因为他人的一些言论而有所感悟；<br>
+3、半夜在网上看到别人的视频而醍醐灌顶。<br>
+不限于以上三种破局情况。而我不能呼吁所有人，别人也不一定听我的，我也不一定能有这影响力。</p>
+<h1>我该怎么办</h1>
+<p>对于AI组的后代们，在有机会时我会直接告诉他们：你们这群菜鸟，一届不如一届，解决问题的能力实在是太差，条件比往届好这么多，结果遇到问题时总是需要来问学长们。然后在适当的时候语重心长的告诉他们不要丢失了自主思考的能力。</p>
+<p>如此嘲讽，会引发新生们的不满吗？<br>
+我不能保证对每个人都有效，但这种骂人式的激励对于我是有用的。因为去年时张粤湘也是这么说我们的，我们这届不如上一届，我听到后只想努力提升自己。</p>
+<p>我喜欢这种一针见血，不顾表达方式的引导。就像那时，骂人也是一种安慰人的方式。</p>
+<h1>总结</h1>
+<p>因为工具的强大而放松自己，在极限思想下，未来岂不是机器人领着人类巨婴生活？</p>
+<h1>更新</h1>
+<p>现在是比赛后的第二天，比赛成绩还是比较优秀的，三个国赛应该没问题。而我也比较幸运跑出了满分。</p>
+<p>但我在收获满分后并不是很开心，反而有点愧疚。主要是因为yty感到惋惜。我最希望的就是他能够进国赛，因为他和cyw是为这次小车比赛付出最多的，cyw是天命所归，又快又准。但yty那运气真不行。我本来一直在犹豫要不要用最好的，我应该用一台不那么好的，然后把国赛名额尽可能让给yty，唉，只能说都是上天安排了。算了不能一直这么愧疚，毕竟我去年小人、小狗、小车都没去线下。这次干脆当成是上天给我的一次体验卡了。</p>
+<h3 id="说正事了">说正事了</h3>
+<p>在这次线下初赛其实能看出，并不是小的们自己不行，依然是有人热情而积极，像cyw那是燃成舍利子了，幸好上天没有给他开玩笑，其他人只能说会做该做的，但没有yty那种拼劲，当然也这比赛只准备了一星期左右，我还看不出太多端倪。但总体的感觉（这届总体没有那么积极）还是正确的。</p>
+<h3 id="tips">tips</h3>
+<p>这贵一点的酒店就是爽啊，还tm有浴缸，要不是太晚了高低得大浴一场，原来人均100的酒店是可以体验到这种细糠的，去哈尔滨那次还是保守了。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+      <tags>
+        <tag>AI时代</tag>
+        <tag>大学生</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>深澜智远后端开发面经</title>
+    <url>/2026/08/10/%E6%B7%B1%E6%BE%9C%E6%99%BA%E8%BF%9C%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>我真不能再等了，早点去早点干完早点回，总不能老异地吧。小公司也争取了，这家公司很小，ceo是04年的，创业的。（加粗为需要加强之处）</p>
+<p>基本全是问项目</p>
+<p>全程二十多分钟</p>
+<h1>自我介绍</h1>
+<p>我说了两个项目与公司都很契合；学go俩月了</p>
+<h1>你对GO语言了解多少</h1>
+<p>Go的优势；适配AGENT时代；</p>
+<p><strong>对于go本身，还可补充go的部署优势，不需要配环境、编译后很小，方便docker部署；</strong></p>
+<p><strong>对于agent来说，Eino框架愈发成熟，对于内部的多种工具调用有并发优势，减少工程耗时</strong></p>
+<h1>AI对话系统的架构</h1>
+<p>Websocket协议；双协程架构</p>
+<p><strong>说架构，应该从多方面来说：网关层说websocket、业务层说双协程、数据层说消息用redis存储、中间件层说log日志、基础设施层说rag和错误处理以及模型配置等</strong></p>
+<h1>面试时的首包延迟，即AI吐出第一个字是多久</h1>
+<p>一到两秒</p>
+<h1>面试官的题目怎么生成的</h1>
+<p>设置系统提示此，通用大模型适配或者RAG增强</p>
+<h1>优配魔法中最难的工作，如何解决的</h1>
+<p>（我真不知道）说的memory的存储，然后历史消息加载深拷贝，说的逻辑不太清晰<br>
+<strong>这里我打算去找找Agent模块中最难的部分，然后记下来，主要是要体现我的问题解决能力</strong></p>
+<h1>你平常用AI多吗？</h1>
+<p>claude 、codex</p>
+<h1>codex用哪个模型？</h1>
+<p>充了plus，GPT5.6sol</p>
+<h1>介绍下获奖经历</h1>
+<p>面试系统是如何做成的</p>
+<h1>看下面试系统的成果，有上线吗</h1>
+<p>给它看了竞赛PPT</p>
+<h1>表情分析是怎么做的？</h1>
+<p>前端部署模型，端到端</p>
+<h1>是真正实现了的吗，有没有假前端</h1>
+<p>有个小功能是假前端</p>
+<h1>优配魔方有什么可展示的</h1>
+<p>开发中，看不了。。。</p>
+<h1>反问：</h1>
+<p>表现还行，项目工程实现上没那么复杂</p>
+<p>有导师制</p>
+<p>到岗时间</p>
+<h1>总结</h1>
+<p>感觉自己说的太繁杂，不够精简而有逻辑链，然后项目深度还差点。</p>
+<p>然后如果被问到了不熟悉的的地方，就说是别人开发的，不要硬着头皮说</p>
+]]></content>
+      <categories>
+        <category>求职</category>
+      </categories>
+      <tags>
+        <tag>面经</tag>
       </tags>
   </entry>
   <entry>
@@ -1979,107 +2109,6 @@ Success(c, …) ← 同一个 c</p>
         <tag>鉴权</tag>
         <tag>gin</tag>
         <tag>mysql</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>深澜智远后端开发面经</title>
-    <url>/2026/08/10/%E6%B7%B1%E6%BE%9C%E6%99%BA%E8%BF%9C%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91%E9%9D%A2%E7%BB%8F/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>我真不能再等了，早点去早点干完早点回，总不能老异地吧。小公司也争取了，这家公司很小，ceo是04年的，创业的。（加粗为需要加强之处）</p>
-<p>基本全是问项目</p>
-<p>全程二十多分钟</p>
-<h1>自我介绍</h1>
-<p>我说了两个项目与公司都很契合；学go俩月了</p>
-<h1>你对GO语言了解多少</h1>
-<p>Go的优势；适配AGENT时代；</p>
-<p><strong>对于go本身，还可补充go的部署优势，不需要配环境、编译后很小，方便docker部署；</strong></p>
-<p><strong>对于agent来说，Eino框架愈发成熟，对于内部的多种工具调用有并发优势，减少工程耗时</strong></p>
-<h1>AI对话系统的架构</h1>
-<p>Websocket协议；双协程架构</p>
-<p><strong>说架构，应该从多方面来说：网关层说websocket、业务层说双协程、数据层说消息用redis存储、中间件层说log日志、基础设施层说rag和错误处理以及模型配置等</strong></p>
-<h1>面试时的首包延迟，即AI吐出第一个字是多久</h1>
-<p>一到两秒</p>
-<h1>面试官的题目怎么生成的</h1>
-<p>设置系统提示此，通用大模型适配或者RAG增强</p>
-<h1>优配魔法中最难的工作，如何解决的</h1>
-<p>（我真不知道）说的memory的存储，然后历史消息加载深拷贝，说的逻辑不太清晰<br>
-<strong>这里我打算去找找Agent模块中最难的部分，然后记下来，主要是要体现我的问题解决能力</strong></p>
-<h1>你平常用AI多吗？</h1>
-<p>claude 、codex</p>
-<h1>codex用哪个模型？</h1>
-<p>充了plus，GPT5.6sol</p>
-<h1>介绍下获奖经历</h1>
-<p>面试系统是如何做成的</p>
-<h1>看下面试系统的成果，有上线吗</h1>
-<p>给它看了竞赛PPT</p>
-<h1>表情分析是怎么做的？</h1>
-<p>前端部署模型，端到端</p>
-<h1>是真正实现了的吗，有没有假前端</h1>
-<p>有个小功能是假前端</p>
-<h1>优配魔方有什么可展示的</h1>
-<p>开发中，看不了。。。</p>
-<h1>反问：</h1>
-<p>表现还行，项目工程实现上没那么复杂</p>
-<p>有导师制</p>
-<p>到岗时间</p>
-<h1>总结</h1>
-<p>感觉自己说的太繁杂，不够精简而有逻辑链，然后项目深度还差点。</p>
-<p>然后如果被问到了不熟悉的的地方，就说是别人开发的，不要硬着头皮说</p>
-]]></content>
-      <categories>
-        <category>求职</category>
-      </categories>
-      <tags>
-        <tag>面经</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>智能体替代思考</title>
-    <url>/2026/05/27/%E6%99%BA%E8%83%BD%E4%BD%93%E6%9B%BF%E4%BB%A3%E6%80%9D%E8%80%83/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>这是基于现在小车比赛搞成shit引发的思考。<br>
-距离比赛只剩三天了，七个队伍居然只有两个队伍的车是能跑的。这与去年相比未免有点离谱。<br>
-去年：<br>
-大家都初次开发，从零开始搞机器人比赛，遇到不会的只能问大模型，没有智能体。快比赛时我们已经想出了好几个改进点，并且可以进行模拟比赛，优化时间。<br>
-今年：<br>
-老万都因为搞小车比赛的事情召开过好几次由于积极性或者效果性不足的会议了。<br>
-这种对比明显就能看出来今年的新生的问题解决能力不如我们这一届，为什么呢？</p>
-<h1>早已有迹可循</h1>
-<p>就上次队名加载中去吃火锅时，丁亚华给我发消息说什么叫我赶紧回去他快不行了。我不排除是开玩笑的原因，但仅仅是用ai跑了几次，问题没解决就说要不行了，这不管是不是纯开玩笑，我都觉得他已经有一种自己的心理暗示，暗示他自己无法解决、没有信心解决。</p>
-<h1>剖析</h1>
-<p>去年我这届，依赖的是豆包、deepseek等大模型，只能通过对话的形式交流，而现在的智能体，能够接管整个项目，当一个人觉得智能体的技术远强于他的时候、能接管他的活的时候，他就把自己当成了产品经理（无脑而只看结果）。反观豆包，我们必须明确发送给豆包具体的代码，哪个模块出问题或者报错信息，此时的我们和豆包是平等的交流者，因为我必须时时跟上豆包的节奏才能用豆包辅助我。</p>
-<p>上面可以推出一个结论，智能体会激发人的惰性。相当于我明明可以直接把整个项目给它，问它哪里有问题然后去刷抖音等着它跑完，跑完一看还没解决就继续说还是有问题，继续让它跑。<br>
-那我怎么还会像和豆包交流那样仔细看它给我的返回呢？偷懒是人的天性，智能体给了我们一种我可以偷懒的假象，导致我们无法理解智能体的思考，也就无法真正利用了智能体来解决问题。</p>
-<p>我为何这么说也是因为看到丁亚华电脑在一边跑，他人已经跑到别处聊天去了，提问也是简单的告诉它小车运行不了或者到那就不动了。这种情况除非智能体是通天代，否则是无法解决根本问题的。</p>
-<h1>我们都没有错</h1>
-<p>工具在进化，工具变强，人就会自发性的解放双手，不愿自主思考。这会导致一种结果：大学四年每次解决问题离不开智能体，等到面试时被问到了一个问题，先思考的是：我该怎么向智能体提问呢？此时旁边有个dan的智能体，那就只能祭祭了。</p>
-<p>然后就感慨：我大学四年似乎一直在忙（是的向智能体提了不少问），但好像啥也没学到，计算机真是第二个土木，我儿子要是以后学计算机先打断他双腿。</p>
-<h1>如何破局</h1>
-<p>1、聪明的人自己会意识到过于依赖智能体会完蛋；<br>
-2、因为他人的一些言论而有所感悟；<br>
-3、半夜在网上看到别人的视频而醍醐灌顶。<br>
-不限于以上三种破局情况。而我不能呼吁所有人，别人也不一定听我的，我也不一定能有这影响力。</p>
-<h1>我该怎么办</h1>
-<p>对于AI组的后代们，在有机会时我会直接告诉他们：你们这群菜鸟，一届不如一届，解决问题的能力实在是太差，条件比往届好这么多，结果遇到问题时总是需要来问学长们。然后在适当的时候语重心长的告诉他们不要丢失了自主思考的能力。</p>
-<p>如此嘲讽，会引发新生们的不满吗？<br>
-我不能保证对每个人都有效，但这种骂人式的激励对于我是有用的。因为去年时张粤湘也是这么说我们的，我们这届不如上一届，我听到后只想努力提升自己。</p>
-<p>我喜欢这种一针见血，不顾表达方式的引导。就像那时，骂人也是一种安慰人的方式。</p>
-<h1>总结</h1>
-<p>因为工具的强大而放松自己，在极限思想下，未来岂不是机器人领着人类巨婴生活？</p>
-<h1>更新</h1>
-<p>现在是比赛后的第二天，比赛成绩还是比较优秀的，三个国赛应该没问题。而我也比较幸运跑出了满分。</p>
-<p>但我在收获满分后并不是很开心，反而有点愧疚。主要是因为yty感到惋惜。我最希望的就是他能够进国赛，因为他和cyw是为这次小车比赛付出最多的，cyw是天命所归，又快又准。但yty那运气真不行。我本来一直在犹豫要不要用最好的，我应该用一台不那么好的，然后把国赛名额尽可能让给yty，唉，只能说都是上天安排了。算了不能一直这么愧疚，毕竟我去年小人、小狗、小车都没去线下。这次干脆当成是上天给我的一次体验卡了。</p>
-<h3 id="说正事了">说正事了</h3>
-<p>在这次线下初赛其实能看出，并不是小的们自己不行，依然是有人热情而积极，像cyw那是燃成舍利子了，幸好上天没有给他开玩笑，其他人只能说会做该做的，但没有yty那种拼劲，当然也这比赛只准备了一星期左右，我还看不出太多端倪。但总体的感觉（这届总体没有那么积极）还是正确的。</p>
-<h3 id="tips">tips</h3>
-<p>这贵一点的酒店就是爽啊，还tm有浴缸，要不是太晚了高低得大浴一场，原来人均100的酒店是可以体验到这种细糠的，去哈尔滨那次还是保守了。</p>
-]]></content>
-      <categories>
-        <category>杂谈</category>
-      </categories>
-      <tags>
-        <tag>AI时代</tag>
-        <tag>大学生</tag>
       </tags>
   </entry>
   <entry>
@@ -2207,30 +2236,6 @@ Success(c, …) ← 同一个 c</p>
       </tags>
   </entry>
   <entry>
-    <title>无聊</title>
-    <url>/2026/08/30/%E6%97%A0%E8%81%8A/</url>
-    <content><![CDATA[<h1>前言</h1>
-<p>现在是8.30日，我实习的第三个周末的周日下午。我感到很无聊，虽然我电脑上仍然在跑项目，力扣也还有很多没刷的题，我也可以选择刷抖音，总之此时我在这间小小的房间里很自由，我可以干任何事情，也很无聊，我好像又干不了啥想干的。</p>
-<p>我刷不进抖音了，刷太多了，这种时候应该去进行一个输出型爱好，可我的输出型爱好是什么？打篮球，打不了，那么就是写博客了。</p>
-<h1>这段时间</h1>
-<p>回顾一下最近吧，来实习的第一个周末，我满腔热血加了两天班，期间和hyk在什刹海溜达了两圈，期间我突然发现，并不是散步就能安静的聊天，我想追求的那种聊天，应该是慢下来的，并不是步伐慢，而是相互都忽略了周围的所有，双方都有很多想说的或者双方都不着急说自己想说的，总之就是双方全身心的投入到了两个人的世界中。而这种境界有时需要外部环境的一些衬托，比如一个很安静的酒馆，或者公园的长凳。这趟行程让我见了半年未见的hyk，也收获了一张很好看的照片。</p>
-<p>第二个周末，去天津找lmk打球。lmk这人靠谱，一句“你跟着我就好了”，真是让人舒服而放松。搞笑的是我去那没得球鞋，他没借到，还打算去实体店临时买一双，，，咋可能，咱不能做不划算的事情，最后他把他的球鞋给我穿，他自己穿休闲鞋打的。<br>
-by the way，那酷鱼是真好吃呀，吃完，我摸着挺起的肚子，看着他找服务员结账，别说虽然最终都是AA，但主动找服务员结账的行为确实是很帅的行为。所以这也许就是结果和过程的区别，虽然结局都是AA，但过程让我感觉这不是AA，是他请客。<br>
-晚上和他的朋友们一起吃火锅，一开始lmk还说我有点腼腆，哈哈哈我确实是个腼腆的人，但也是比较健谈的，吃到后面，由于点多了吃不完，大家都为这事精心“算计”对方，蛮有意思的。<br>
-然后他送我去姑姑那，我坐在他的副驾，他说我是学校里第二个坐他车的人（第一个是李妍），这句话其实挺戳我的，我感觉我远在天津，仍有一这么好的朋友开车带我玩，挺幸福的，他选择在最后和我说这个，可能也是想升华一下一天的旅程，这就是他说的峰终效应吗，真的给我效应到了。这里我也应该学习到，无论以后和小美或者其他人去玩，只需注重一趟体验中最高潮以及最末尾的部分，而不是最开头的部分，最高潮的要玩的很开心，最终的要有升华。这样的体验才是最好的。<br>
-回到姑姑那，姑姑早已在等候我，我们俩去到她的出租屋，她让我睡她那张舒服的床，自己住对面那个电都没有的房间，我知道她只允许让我睡更好的，没有和她多说什么，只是想以后要对姑姑好点儿。<br>
-第二天，去天津之眼（一个摩天轮下的繁华街区）找lmk，其实也就再吃了一次刨冰，然后他送我去高铁站，结果路上把人车撞了，我当时都没意识到，下车后才看到两辆车都刮破漆了，由于需要报警解决冲突，我得赶车，就匆忙道别了。好在最终是对方全责。</p>
-<p>六点了，就写到这吧，该点晚餐了。</p>
-<p>这么多值得回忆的琐事，有哪些是我能在未来回忆并聊起的呢，而我现在，又遗忘了多少从前发生过的琐事呢。</p>
-]]></content>
-      <categories>
-        <category>杂谈</category>
-      </categories>
-      <tags>
-        <tag>实习</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>软通动力-go后端-一面</title>
     <url>/2026/09/29/%E8%BD%AF%E9%80%9A%E5%8A%A8%E5%8A%9B-go%E5%90%8E%E7%AB%AF-%E4%B8%80%E9%9D%A2/</url>
     <content><![CDATA[<p>才十八分钟，我本以为寄了，后来在boss上的一个hr告诉我过了，，，</p>
@@ -2351,5 +2356,148 @@ hexo d    （上传到github仓库）</p>
       <tags>
         <tag>数据库</tag>
       </tags>
+  </entry>
+  <entry>
+    <title>沥泉科技-后端开发-lh</title>
+    <url>/2026/11/20/%E6%B2%A5%E6%B3%89%E7%A7%91%E6%8A%80-%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91-lh/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>实习一个多月了，一个多月没研究面经了，于是拿到梁瀚新出炉的面经，看看市面上的面试有没啥变化，这是一个网安小厂，但是是比较好的小厂。</p>
+<p>这次面的很难，有手搓 sql,环节。</p>
+<h1>正文</h1>
+<h4 id="我这里以Sim为例，拆解lh的这份面经：">我这里以Sim为例，拆解lh的这份面经：</h4>
+<p>好心群友内推的简历，给了一个面试机会，面试的时候拉完了，特别是八股与技术栈。</p>
+<h2 id="1-自我介绍">1.自我介绍</h2>
+<h2 id="2-详细介绍一下go-zero，如何使用pb去开发">2.详细介绍一下go-zero，如何使用pb去开发</h2>
+<p>etcd和etc是有区别的。etc/可以直接理解为config/目录。etcd则是分布式的配置中心，它本质是一个分布式数据库，面向整个集群，存储各微服务的配置，方便服务发现。</p>
+<p><strong>go-zero 请求处理链路：</strong></p>
+<p>HTTP 请求 → cmd/app (rest) → routes.go 路由 → handler（生成，薄）<br>
+→ logic（手写业务）→ zrpc client --etcd发现–&gt; services/rpc/xxx<br>
+→ gRPC server（生成）→ rpc logic（手写业务）→ DB/Redis</p>
+<p><strong>使用pb开发：</strong></p>
+<p>写.proto文件，定义pb的消息长什么样，然后goctl生成代码骨架，然后填业务逻辑，接着让网关（cmd/app）通过 client 调 RPC。注意网关与 RPC 解耦，扩容 RPC 实例无需改网关，两边都有自己的契约文件和internal/代码。</p>
+<h2 id="3-详细讲述一下你对-gRPC-的了解">3.详细讲述一下你对 gRPC 的了解</h2>
+<p>google的rpc框架，用pb做序列化传输，比json还轻量，让你像调用本地函数一样调用远程服务</p>
+<h2 id="4-这个项目用的是-HTTP-方式，还是-gRPC-方式，还是两种方式都有">4.这个项目用的是 HTTP 方式，还是 gRPC 方式，还是两种方式都有</h2>
+<p>外层http, 内层rpc</p>
+<h2 id="5-再详细讲述一下这个架构，从入口到服务，再到存储，是怎么串起来的">5.再详细讲述一下这个架构，从入口到服务，再到存储，是怎么串起来的</h2>
+<h2 id="6-定义了哪些-gRPC模块">6.定义了哪些 gRPC模块</h2>
+<h2 id="7-详细讲述一下，是怎么用-etcd-找到服务名称的？是固定写的，还是怎么进行服务发现的？">7.详细讲述一下，是怎么用 etcd 找到服务名称的？是固定写的，还是怎么进行服务发现的？</h2>
+<p>调用rpc服务时，去etcd中找目标服务的key（如mall.rpc），然后这个key可能对应多个Endpoints，负载均衡选择一个即可</p>
+<h2 id="8-用-etcd-是发现微服务的地址，还是说用-etcd-去调用-gRPC-呢？">8.用 etcd 是发现微服务的地址，还是说用 etcd 去调用 gRPC 呢？</h2>
+<p>只负责发现，调用是客户端与服务端建立grpc长连接</p>
+<h2 id="9-gRPC-在启动时，是如何注册到-etcd-里面的">9. gRPC 在启动时，是如何注册到 etcd 里面的</h2>
+<p>main.go中：main.go: s.Start()</p>
+<p>│</p>
+<p>├─ 监听 0.0.0.0:10006（gRPC server 开始 accept）</p>
+<p>│</p>
+<p>├─ 向 etcd 申请 10s 租约</p>
+<p>├─ PUT “agent.rpc/<id>” = “192.168.1.10:10006” (附租约)</p>
+<p>├─ 启动 keepalive 协程，每 ~3s 续租</p>
+<p>│</p>
+<p>▼</p>
+<p>服务上线完成 ── 客户端 watch 到新 key ── 实例进入其负载均衡池</p>
+<h2 id="10-再讲一下trace">10.再讲一下trace</h2>
+<h2 id="11-秒杀业务主要是哪一块">11.秒杀业务主要是哪一块</h2>
+<h2 id="12-秒杀业务的Redis是如何实现的，用的是哪种数据结构">12.秒杀业务的Redis是如何实现的，用的是哪种数据结构</h2>
+<p>秒杀要设计的：在正常的创建订单并支付前对短时间内的高请求做低延迟处理。redis预先把库存量读出来，用户抢到秒杀资格后，给用户分配一个token令牌，TTL为60s，然后用户拿着秒杀券进行秒杀消费时，服务端原子比对token的有效性，如果有效则进行库存扣减，并把相关的订单信息（用户信息和商品信息）加入Stream（redis的一种数据结构，类似list），再有seckill自己的消费者，创建订单啥的，进行异步消费</p>
+<h2 id="13-原子性扣除是怎么扣除的？用的是什么数据结构进行扣除？你是利用什么东西做扣除的？">13.原子性扣除是怎么扣除的？用的是什么数据结构进行扣除？你是利用什么东西做扣除的？</h2>
+<p>用lua脚本做扣减保证原子性，<strong>String</strong></p>
+<h2 id="14-这个增加、减少操作，是用-Lua-脚本实现的吗？">14.这个增加、减少操作，是用 Lua 脚本实现的吗？</h2>
+<h2 id="15-Go-是怎么调用-Lua-的？是-Go-来调用-Lua，还是从消费-RocketMQ-来调用？在Go中代码如何写？">15.Go 是怎么调用 Lua 的？是 Go 来调用 Lua，还是从消费 RocketMQ 来调用？在Go中代码如何写？</h2>
+<p>写好lua脚本，然后通过redis内置的lua执行器执行脚本</p>
+<h2 id="16-说一下消费是怎么用的、怎么消费、怎么连接的">16. 说一下消费是怎么用的、怎么消费、怎么连接的</h2>
+<h2 id="17-这个数据的流转方向是从哪里到哪里？详细讲一下">17.这个数据的流转方向是从哪里到哪里？详细讲一下</h2>
+<h2 id="18-支付是怎么做的？以及支付宝的回调">18.支付是怎么做的？以及支付宝的回调</h2>
+<h2 id="19-Outbox架构是什么样的">19.Outbox架构是什么样的</h2>
+<h2 id="20-关于Redis的底层数据结构你知道哪些">20.关于Redis的底层数据结构你知道哪些</h2>
+<h2 id="21-Go如何实现并发">21.Go如何实现并发</h2>
+<h2 id="22-除了这种，如何实现并发？我可以等待、回收所有结果，然后再等待所有的并发">22.除了这种，如何实现并发？我可以等待、回收所有结果，然后再等待所有的并发</h2>
+<h2 id="23-Docker的常用指令">23.Docker的常用指令</h2>
+<h2 id="24-Linux的常用指令，常用的系统排查有哪些">24.Linux的常用指令，常用的系统排查有哪些</h2>
+<h2 id="25-Git的常用指令">25.Git的常用指令</h2>
+<h2 id="26-MySQL-里面，比如我有一堆商品，每个商品都有销量，如何获取销量最高的前五条数据？（写SQL）">26.MySQL 里面，比如我有一堆商品，每个商品都有销量，如何获取销量最高的前五条数据？（写SQL）</h2>
+<h2 id="27-如果要查询订单量最高呢">27.如果要查询订单量最高呢</h2>
+<h2 id="28-详细讲述一下进程跟协程的区别">28.详细讲述一下进程跟协程的区别</h2>
+<h2 id="29-说一下LLM，Agent模块中还有现实中">29.说一下LLM，Agent模块中还有现实中</h2>
+<h2 id="30-你用过哪些LLM">30.你用过哪些LLM</h2>
+<h2 id="31-沙箱隔离、资源限制，这个沙箱怎么用？">31.沙箱隔离、资源限制，这个沙箱怎么用？</h2>
+<h2 id="32-这个多-Worker-是如何进行的？详细讲述一下第二个项目的架构和流程。">32.这个多 Worker 是如何进行的？详细讲述一下第二个项目的架构和流程。</h2>
+]]></content>
+      <categories>
+        <category>求职</category>
+      </categories>
+      <tags>
+        <tag>面经</tag>
+        <tag>实习</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>系统设计题</title>
+    <url>/2026/12/02/%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1%E9%A2%98/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>一直对架构设计挺感兴趣的，听起来很牛逼，比软件开发又要高一个级。</p>
+<p>架构师，多么霸气的一个称呼。</p>
+<p>一般当架构师的都是老油条了，但我还是想靠近一下这方面。</p>
+<h1>正文</h1>
+<h2 id="如何设计一个秒杀场景？">如何设计一个秒杀场景？</h2>
+<p>秒杀场景的核心特点是<strong>高并发、低库存、短时间爆发式访问</strong> 。因此，设计时需要解决以下几个问题：</p>
+<ol>
+<li><strong>高并发处理</strong> ：如何应对大量用户同时访问？</li>
+<li><strong>库存一致性</strong> ：如何保证库存不会超卖或少卖？</li>
+<li><strong>用户体验</strong> ：如何减少用户等待时间，避免页面崩溃？</li>
+<li><strong>防刷机制</strong> ：如何防止恶意用户利用脚本抢购商品？</li>
+</ol>
+<p>总结：前端及网关层挡住大部分流量；然后redis+lua原子预扣减；然后可靠时间记录+MQ异步消费；然后是数据库落库（唯一键兜底）；再配合幂等补偿和订单超时释放</p>
+]]></content>
+      <categories>
+        <category>开发</category>
+      </categories>
+      <tags>
+        <tag>设计</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>计算机思维</title>
+    <url>/2026/11/28/%E8%AE%A1%E7%AE%97%E6%9C%BA%E6%80%9D%E7%BB%B4/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>我很久之前在一个讲程序员该何去何从的抖音视频下看到过一个评论，大概是学习计算机，我们收获的不仅是代码能力和专业能力，更重要的是计算机思维。抽象、封装、接口化、复杂问题建模等思想是计算机送我们最重要的礼物。大概是这么讲的，具体的我忘了也找不到原评论了。</p>
+<h1>正文</h1>
+<p>我越来越对上面这说法感同身受了。</p>
+<p>首先接口化、抽象化是什么？对外暴露简单的接口，将复杂的实现逻辑啥的封装在内部，这其实是种换位思考，别人不关心我内部如何实现，我只向外暴露别人关心的东西。其实这也是抓住问题的本质特征，忽略细节的思想。</p>
+<p>什么是复杂问题建模，我觉得我和美之间的关系可以建模一下，建模为个体需求+外部刺激。我的所有行为对她来讲其实都是外部刺激，但对我来说都是基于个体需求衍生出的。这和课题分离挂钩了。她的课题我不应该也没法去干预，这属于是无用功。</p>
+<p>还有句话叫不重复造轮子，这个好理解。</p>
+<p>还有优化与迭代思想。我们不应设想第一次做就做好，好项目是不断打磨和更新得到的，这一规律我还没想到不适用的场景。</p>
+<p>还有什么呢，解耦。把大问题拆成小问题来解决，每个小问题解耦，这样就能分给不同的人来处理。</p>
+<p>还有很多，以后再写吧。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
+  </entry>
+  <entry>
+    <title>长期主义</title>
+    <url>/2026/12/05/%E9%95%BF%E6%9C%9F%E4%B8%BB%E4%B9%89/</url>
+    <content><![CDATA[<h1>前言</h1>
+<p>今天下午本来是要加班的，但是大家都没啥兴致，都在摸鱼，我这老油条更是不想工作了，然后就在抖音上和一篇文章相遇了。</p>
+<p>引发了我挺多思考。</p>
+<h1>正文</h1>
+<h3 id="请兴致勃勃去失败">请兴致勃勃去失败</h3>
+<p>这是文章标题，讲的是挽回的时候，不应该因害怕而畏畏缩缩，精神紧绷。而应该持有一种好奇的心态，去面对每一次失败。因为挽回并不是一次性的事情，失败是大概率事件，也是大次数事件。</p>
+<p>什么叫兴致勃勃呢？也就是保持面对失败的好奇，我应该去好奇，这次失败的原因是什么？然后去根据原因来调整下一次行为，以此拨开云雾，完成认知升级。</p>
+<p>结合小美的话，我们上一次见面，她是不愿意和我见面的，但我的死缠烂打下她还是出来了。然后整个过程其实聊天是俩的开的，但是一旦触及到情感话题，她立即皱眉，这种情况下是她压根不想谈这个，我就算说的再有道理也无济于事。</p>
+<p>怎么让她能面对这个话题呢？一个是让她自己想开，我觉得这是不可能事件。另一个是引导她？那么如何引导她便成了关键问题。</p>
+<p>引导的前提是能够沟通，那么我能和她沟通吗？可以，只要不聊情感，但是她并不回我消息，我再发消息也没用，那得发真正重要的，不得不回的消息，这时候就需要契机了。我准备给她的奖状是符合条件的。这里讲的是消息本身的性质，除此之外，就是聊天氛围，务必保证轻松无压、不涉及感情。</p>
+<p>聊天氛围轻松的前提是我自己先轻松，但是这并不代表想到啥说啥，而是不畏畏缩缩的同时保证头脑清晰。这里我之前一直认为是想到啥说啥，但这仅适用于小部分人，这里要改正。</p>
+<p>讲到这有点偏题了，标题主要讲的还是接纳失败，把失败当作常事，然后从失败中获利。这里其实不仅指挽回这方面，各个方面都接纳失败的话，松弛感自然就有了。</p>
+<h1>长期主义</h1>
+<p>这才是这篇文章要讲的核心观念。</p>
+<p>挽回是和这个相关的，因为挽回这件事就是一件长期的事情，在这长期过程中我会面对很多失败。然后我要把这个观念拓展到与人相处以及自我提升方面。</p>
+<p>对于与人相处，我举例说明。如果我要和梁汉强长期相处，然后加深联系的话，就别再去句句回应他那些不知意义且我不想回的消息，这里需要我去遵循我自己的理念，也就是我不会去搭理你突然和我说今天太阳好大（除非我感受到你还有话要说），但是我会在周末邀请你吃烤鱼。</p>
+<p>对于自我提升，这个以健身为例子。我如果真想把健身真正加入到我的生活中，就不应该犹豫要不要买蛋白粉，我应该秒下单并且还要买补品。这里映射的就是长期主义，在长期来讲，蛋白粉对于健身是必不可少的。</p>
+<p>我讲的的长期主义是一个思考角度，对于一些我认为重要的事情，从长期主义来思考，会更有收获和意义。我讲的不是要精打细算三年五年后我要成为什么样的人，这种稍微想一想就行。</p>
+]]></content>
+      <categories>
+        <category>杂谈</category>
+      </categories>
   </entry>
 </search>
